@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_Walls
+  m_Shader: {fileID: 4800000, guid: b02d044e4b14c784c925a676b1f077f1, type: 3}
+  m_ShaderKeywords: 
+  m_LightmapFlags: 0
+  m_EnableInstancingVariants: 0
+  m_CustomRenderQueue: -1
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_TexturePropertyValues:
+  - {fileID: 0}
+  m_FloatPropertyValues:
+  - first: _ContourColor
+    second: 1
+  - first: _FadeDuration
+    second: 2
+  - first: _EchoSpeed
+    second: 7
+  - first: _EchoRadius
+    second: -1000
+  m_TexturePropertyNames: []
+  m_TexturePropertyValues: []
+  m_TexturePropertyFloatValues: []
+  m_ColorPropertyValues:
+  - first: _ContourColor
+    second: {r: 1, g: 1, b: 1, a: 1}
+  - first: _Color
+    second: {r: 1, g: 1, b: 1, a: 1}
+  m_ColorPropertyNames: []
+  m_ColorPropertyValues: []
+  m_VectorPropertyValues:
+  - first: _EchoCenter
+    second: {x: 0, y: 0, z: 0, w: 0}
+  - first: _MainTex_ST
+    second: {x: 1, y: 1, z: 0, w: 0}
+  m_VectorPropertyNames: []
+  m_VectorPropertyValues: []
+  m_TexturePropertyNames: []
+  m_TexturePropertyValues: []
