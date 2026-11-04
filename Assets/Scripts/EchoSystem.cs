@@ -50,10 +50,11 @@ public class EchoSystem : MonoBehaviour
             lr.material = mat;
             lr.startColor = Color.white;
             lr.endColor = Color.white;
-            lr.startWidth = 0.3f;
-            lr.endWidth = 0.3f;
+            lr.startWidth = 0.08f;
+            lr.endWidth = 0.08f;
             lr.loop = false;
             lr.useWorldSpace = true;
+            lr.alignment = LineAlignment.View;
             lr.sortingLayerName = "Default";
             lr.sortingOrder = 100;
             lr.positionCount = 0;
@@ -85,7 +86,7 @@ public class EchoSystem : MonoBehaviour
             var segLists = new List<List<Vector3>>();
             var cur = new List<Vector3>();
 
-            int segCount = 180;
+            int segCount = 360;
             Collider2D prevCollider = null;
             float prevDist = 0f;
             Vector3 prevPos = Vector3.zero;
@@ -186,7 +187,7 @@ public class EchoSystem : MonoBehaviour
         Shader.SetGlobalFloat("_EchoRadius", _EchoRadius);
         Shader.SetGlobalFloat("_EchoSpeed", _EchoSpeed);
         Shader.SetGlobalFloat("_FadeDuration", _FadeDuration);
-        Shader.SetGlobalFloat("_WaveThickness", 1.5f);
+        Shader.SetGlobalFloat("_WaveThickness", 0.5f);
     }
 
     public void TriggerEcho()
