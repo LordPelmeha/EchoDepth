@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System.Collections.Generic;
 
 public class EchoSystem : MonoBehaviour
 {
@@ -12,12 +13,15 @@ public class EchoSystem : MonoBehaviour
 
     [Header("References")]
     [SerializeField] private Transform _Player;
-    [SerializeField] private LineRenderer _EchoRing;
+    [SerializeField] private LineRenderer _EchoRingTemplate;
     [SerializeField] private LayerMask _WallLayerMask;
 
     private Vector2 _EchoCenter;
     private float _EchoRadius = -1000f;
     private int _EchoActive;
+
+    private readonly List<LineRenderer> _segments = new List<LineRenderer>();
+    private const int MaxSegments = 32;
 
     private void Awake()
     {
@@ -25,9 +29,36 @@ public class EchoSystem : MonoBehaviour
         _EchoRadius = -1000f;
         _EchoActive = 0;
 
-        if (_EchoRing != null)
+        Material mat = null;
+        if (_EchoRingTemplate != null)
         {
-            _EchoRing.gameObject.SetActive(false);
+            mat = _EchoRingTemplate.sharedMaterial;
+            _EchoRingTemplate.gameObject.SetActive(false);
+        }
+        if (mat == null)
+        {
+            var sh = Shader.Find("Sprites/Default");
+            mat = new Material(sh);
+            mat.color = Color.white;
+        }
+
+        for (int i = 0; i < MaxSegments; i++)
+        {
+            GameObject go = new GameObject("EchoSegment_" + i);
+            go.transform.SetParent(transform, false);
+            LineRenderer lr = go.AddComponent<LineRenderer>();
+            lr.material = mat;
+            lr.startColor = Color.white;
+            lr.endColor = Color.white;
+            lr.startWidth = 0.3f;
+            lr.endWidth = 0.3f;
+            lr.loop = false;
+            lr.useWorldSpace = true;
+            lr.sortingLayerName = "Default";
+            lr.sortingOrder = 100;
+            lr.positionCount = 0;
+            go.SetActive(false);
+            _segments.Add(lr);
         }
 
         Shader.SetGlobalFloat("_EchoRadius", _EchoRadius);
@@ -43,42 +74,112 @@ public class EchoSystem : MonoBehaviour
             {
                 _EchoActive = 0;
                 _EchoRadius = -1000f;
-                if (_EchoRing != null)
-                {
-                    _EchoRing.gameObject.SetActive(false);
-                }
             }
         }
 
-        if (_EchoRing != null && _EchoActive == 1)
+        if (_EchoActive == 1 && _segments.Count > 0)
         {
-            _EchoRing.gameObject.SetActive(true);
-            int segments = 90;
-            _EchoRing.positionCount = segments;
+            // Collect continuous segments. Break when the ray jumps to a different
+            // collider, transitions between hit/miss, or the gap is too large
+            // (prevents "bridge" lines across narrow gaps).
+            var segLists = new List<List<Vector3>>();
+            var cur = new List<Vector3>();
 
-            for (int i = 0; i < segments; i++)
+            int segCount = 180;
+            Collider2D prevCollider = null;
+            float prevDist = 0f;
+            Vector3 prevPos = Vector3.zero;
+            bool hasPrev = false;
+
+            // i <= segCount so the last ray (360 deg) duplicates the first,
+            // closing the ring naturally without extra closing-segment logic.
+            for (int i = 0; i <= segCount; i++)
             {
-                float angle = i * Mathf.PI * 2f / segments;
+                float angle = i * Mathf.PI * 2f / segCount;
                 Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
 
                 RaycastHit2D hit = Physics2D.Raycast(_EchoCenter, dir, _EchoRadius, _WallLayerMask);
+                Collider2D curCollider = hit.collider;
+                bool curHit = curCollider != null;
 
                 Vector3 pos;
-                if (hit.collider != null)
+                float curDist;
+                if (curHit)
                 {
                     pos = hit.point;
+                    curDist = hit.distance;
                 }
                 else
                 {
-                    pos = _EchoCenter + dir * _EchoRadius;
+                    pos = _EchoCenter + (Vector2)(dir * _EchoRadius);
+                    curDist = _EchoRadius;
                 }
 
-                _EchoRing.SetPosition(i, pos);
+                if (hasPrev)
+                {
+                    bool colliderChanged = (curCollider != prevCollider);
+                    bool hitStatusChanged = (curHit != (prevCollider != null));
+                    float radialDelta = Mathf.Abs(curDist - prevDist);
+                    float straightDist = Vector3.Distance(prevPos, pos);
+
+                    // Dynamic threshold that scales with radius: on far walls the
+                    // arc between adjacent points is larger, so a fixed threshold
+                    // would wrongly break the line along long walls.
+                    float dynThreshold = Mathf.Max(1.5f, _EchoRadius * 0.15f);
+
+                    bool shouldBreak = colliderChanged || hitStatusChanged ||
+                                       radialDelta > 1.0f ||
+                                       straightDist > dynThreshold;
+
+                    if (shouldBreak && cur.Count > 0)
+                    {
+                        segLists.Add(cur);
+                        cur = new List<Vector3>();
+                    }
+                }
+
+                cur.Add(pos);
+                prevCollider = curCollider;
+                prevDist = curDist;
+                prevPos = pos;
+                hasPrev = true;
+            }
+
+            if (cur.Count > 0)
+            {
+                segLists.Add(cur);
+            }
+
+            // Assign segments to pool renderers.
+            int idx = 0;
+            for (int s = 0; s < segLists.Count && idx < _segments.Count; s++)
+            {
+                var lr = _segments[idx];
+                var pts = segLists[s];
+                if (pts.Count < 2)
+                {
+                    lr.positionCount = 0;
+                    lr.gameObject.SetActive(false);
+                    continue;
+                }
+                lr.positionCount = pts.Count;
+                lr.SetPositions(pts.ToArray());
+                lr.gameObject.SetActive(true);
+                idx++;
+            }
+            for (int s = idx; s < _segments.Count; s++)
+            {
+                _segments[s].positionCount = 0;
+                _segments[s].gameObject.SetActive(false);
             }
         }
-        else if (_EchoRing != null)
+        else
         {
-            _EchoRing.gameObject.SetActive(false);
+            for (int s = 0; s < _segments.Count; s++)
+            {
+                _segments[s].positionCount = 0;
+                _segments[s].gameObject.SetActive(false);
+            }
         }
 
         Shader.SetGlobalVector("_EchoCenter", _EchoCenter);
@@ -95,10 +196,6 @@ public class EchoSystem : MonoBehaviour
             _EchoCenter = _Player.position;
             _EchoRadius = 0f;
             _EchoActive = 1;
-            if (_EchoRing != null)
-            {
-                _EchoRing.gameObject.SetActive(true);
-            }
         }
     }
 
