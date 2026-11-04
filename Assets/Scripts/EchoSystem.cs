@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 
+[ExecuteAlways]
 public class EchoSystem : MonoBehaviour
 {
     public static EchoSystem Instance { get; private set; }
@@ -19,6 +20,9 @@ public class EchoSystem : MonoBehaviour
     private Vector2 _EchoCenter;
     private float _EchoRadius = -1000f;
     private int _EchoActive;
+
+    private readonly float[] _wallData = new float[256];
+    private int _wallDataCount;
 
     private readonly List<LineRenderer> _segments = new List<LineRenderer>();
     private const int MaxSegments = 32;
@@ -63,6 +67,7 @@ public class EchoSystem : MonoBehaviour
         }
 
         Shader.SetGlobalFloat("_EchoRadius", _EchoRadius);
+        Shader.SetGlobalFloat("_EditMode", Application.isPlaying ? 0f : 1f);
     }
 
     private void Update()
@@ -183,11 +188,31 @@ public class EchoSystem : MonoBehaviour
             }
         }
 
+        // Collect wall AABBs for shader-based occlusion (Variant B).
+        // Each wall contributes 4 floats: cx, cy, hx, hy (world-space center + half-extents).
+        _wallDataCount = 0;
+        var walls = GameObject.FindGameObjectsWithTag("Untagged");
+        // Find walls by layer instead.
+        foreach (var go in GameObject.FindObjectsOfType<Collider2D>())
+        {
+            if (go.gameObject.layer != LayerMask.NameToLayer("Walls")) continue;
+            if (_wallDataCount + 4 > _wallData.Length) break;
+            Bounds b = go.bounds;
+            _wallData[_wallDataCount++] = b.center.x;
+            _wallData[_wallDataCount++] = b.center.y;
+            _wallData[_wallDataCount++] = b.extents.x;
+            _wallData[_wallDataCount++] = b.extents.y;
+        }
+        _wallDataCount /= 4;
+
         Shader.SetGlobalVector("_EchoCenter", _EchoCenter);
         Shader.SetGlobalFloat("_EchoRadius", _EchoRadius);
+        Shader.SetGlobalFloat("_EditMode", Application.isPlaying ? 0f : 1f);
         Shader.SetGlobalFloat("_EchoSpeed", _EchoSpeed);
         Shader.SetGlobalFloat("_FadeDuration", _FadeDuration);
         Shader.SetGlobalFloat("_WaveThickness", 0.5f);
+        Shader.SetGlobalFloat("_WallCount", _wallDataCount);
+        Shader.SetGlobalFloatArray("_WallData", _wallData);
     }
 
     public void TriggerEcho()
