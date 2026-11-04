@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_WallOccluder
+  m_Shader: {fileID: 4800000, guid: e8c5509d09993ee49a5c7ae1f04ea528, type: 3}
+  m_ShaderKeywords: 
+  m_LightmapFlags: 0
+  m_EnableInstancingVariants: 0
+  m_CustomRenderQueue: -1
+  m_Color: {r: 0, g: 0, b: 0, a: 0}
+  m_TexturePropertyValues: []
+  m_FloatPropertyValues: []
+  m_TexturePropertyNames: []
+  m_TexturePropertyValues: []
+  m_TexturePropertyFloatValues: []
+  m_ColorPropertyValues: []
+  m_ColorPropertyNames: []
+  m_ColorPropertyValues: []
+  m_VectorPropertyValues:
+  - first: _MainTex_ST
+    second: {x: 1, y: 1, z: 0, w: 0}
+  m_VectorPropertyNames: []
+  m_VectorPropertyValues: []
+  m_TexturePropertyNames: []
+  m_TexturePropertyValues: []

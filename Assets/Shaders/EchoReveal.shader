@@ -31,10 +31,11 @@ Shader "Echo Depth/EchoReveal"
             CBUFFER_END
 
             CBUFFER_START(GlobalEchoData)
-                float4 _EchoCenter;
+                float4 _EchoCenter;   // x, y
                 float _EchoRadius;
                 float _EchoSpeed;
                 float _FadeDuration;
+                float _WaveThickness;
             CBUFFER_END
 
             struct Attributes
@@ -63,25 +64,21 @@ Shader "Echo Depth/EchoReveal"
             half4 frag(Varyings input) : SV_Target
             {
                 half4 tex = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.texcoord);
+                if (tex.a <= 0) discard;
 
-                float2 worldPosXY = input.worldPos.xy;
-                float2 echoCenterXY = _EchoCenter.xy;
+                float dist = distance(input.worldPos.xy, _EchoCenter.xy);
+                float waveDelta = _EchoRadius - dist;
+                half brightness = 0;
 
-                float dist = distance(worldPosXY, echoCenterXY);
-                float timeSinceWavePassed = (_EchoRadius - dist) / _EchoSpeed;
-
-                half3 color = half3(0, 0, 0);
-
-                if (_EchoRadius >= 0)
+                if (waveDelta >= 0 && waveDelta <= _WaveThickness)
                 {
-                    if (timeSinceWavePassed >= 0 && timeSinceWavePassed <= _FadeDuration)
-                    {
-                        float brightness = 1 - timeSinceWavePassed / _FadeDuration;
-                        color = _ContourColor.rgb * brightness;
-                    }
+                    brightness = 1.0 - (waveDelta / _WaveThickness);
+                    brightness = pow(brightness, 2.0);
                 }
 
-                return half4(color * tex.rgb, tex.a);
+                half3 color = _ContourColor.rgb * brightness * tex.rgb;
+
+                return half4(color, tex.a);
             }
             ENDHLSL
         }

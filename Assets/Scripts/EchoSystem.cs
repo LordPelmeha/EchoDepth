@@ -13,6 +13,7 @@ public class EchoSystem : MonoBehaviour
     [Header("References")]
     [SerializeField] private Transform _Player;
     [SerializeField] private LineRenderer _EchoRing;
+    [SerializeField] private LayerMask _WallLayerMask;
 
     private Vector2 _EchoCenter;
     private float _EchoRadius = -1000f;
@@ -23,10 +24,13 @@ public class EchoSystem : MonoBehaviour
         Instance = this;
         _EchoRadius = -1000f;
         _EchoActive = 0;
+
         if (_EchoRing != null)
         {
             _EchoRing.gameObject.SetActive(false);
         }
+
+        Shader.SetGlobalFloat("_EchoRadius", _EchoRadius);
     }
 
     private void Update()
@@ -35,35 +39,53 @@ public class EchoSystem : MonoBehaviour
         {
             _EchoRadius += _EchoSpeed * Time.deltaTime;
 
-            if (_EchoRing != null && _EchoRadius < _MaxRadius && _EchoRadius >= 0)
-            {
-                int segments = 50;
-                _EchoRing.positionCount = segments + 1;
-                for (int i = 0; i <= segments; i++)
-                {
-                    float angle = i * Mathf.PI * 2f / segments;
-                    float x = Mathf.Cos(angle) * _EchoRadius;
-                    float y = Mathf.Sin(angle) * _EchoRadius;
-                    _EchoRing.SetPosition(i, new Vector3(_EchoCenter.x + x, _EchoCenter.y + y, 0f));
-                }
-            }
-
-            if (_EchoRing != null && _EchoRadius >= _MaxRadius)
-            {
-                _EchoRing.gameObject.SetActive(false);
-            }
-
             if (_EchoRadius >= _MaxRadius + _EchoSpeed * _FadeDuration)
             {
                 _EchoActive = 0;
                 _EchoRadius = -1000f;
+                if (_EchoRing != null)
+                {
+                    _EchoRing.gameObject.SetActive(false);
+                }
             }
+        }
+
+        if (_EchoRing != null && _EchoActive == 1)
+        {
+            _EchoRing.gameObject.SetActive(true);
+            int segments = 90;
+            _EchoRing.positionCount = segments;
+
+            for (int i = 0; i < segments; i++)
+            {
+                float angle = i * Mathf.PI * 2f / segments;
+                Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+
+                RaycastHit2D hit = Physics2D.Raycast(_EchoCenter, dir, _EchoRadius, _WallLayerMask);
+
+                Vector3 pos;
+                if (hit.collider != null)
+                {
+                    pos = hit.point;
+                }
+                else
+                {
+                    pos = _EchoCenter + dir * _EchoRadius;
+                }
+
+                _EchoRing.SetPosition(i, pos);
+            }
+        }
+        else if (_EchoRing != null)
+        {
+            _EchoRing.gameObject.SetActive(false);
         }
 
         Shader.SetGlobalVector("_EchoCenter", _EchoCenter);
         Shader.SetGlobalFloat("_EchoRadius", _EchoRadius);
         Shader.SetGlobalFloat("_EchoSpeed", _EchoSpeed);
         Shader.SetGlobalFloat("_FadeDuration", _FadeDuration);
+        Shader.SetGlobalFloat("_WaveThickness", 1.5f);
     }
 
     public void TriggerEcho()
@@ -81,6 +103,16 @@ public class EchoSystem : MonoBehaviour
     }
 
     private void OnEcho(InputValue value)
+    {
+        TriggerEcho();
+    }
+
+    private void OnEcho()
+    {
+        TriggerEcho();
+    }
+
+    private void OnEcho(float value)
     {
         TriggerEcho();
     }
