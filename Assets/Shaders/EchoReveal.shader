@@ -25,17 +25,19 @@ Shader "Echo Depth/EchoReveal"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
 
+            float _WaveThickness;
+
             CBUFFER_START(UnityPerMaterial)
                 float4 _ContourColor;
                 float4 _MainTex_ST;
             CBUFFER_END
 
             CBUFFER_START(GlobalEchoData)
-                float4 _EchoCenter;   // x, y
-                float _EchoRadius;
-                float _EchoSpeed;
-                float _FadeDuration;
-                float _WaveThickness;
+                int _WaveCount;
+                float _WaveCenters[32];
+                float _WaveRadii[16];
+                float _WaveEnergies[16];
+                float _EchoLifetime;
                 float _WallCount;
                 float _WallData[256];
                 float _EditMode;
@@ -76,50 +78,82 @@ Shader "Echo Depth/EchoReveal"
                 }
 
                 float2 worldPosXY = input.worldPos.xy;
-                float dist = distance(worldPosXY, _EchoCenter.xy);
-                float waveDelta = _EchoRadius - dist;
                 half brightness = 0;
 
-                if (waveDelta >= 0 && waveDelta <= _WaveThickness)
+                int waveCount = _WaveCount;
+                if (waveCount < 0) waveCount = 0;
+                if (waveCount > 16) waveCount = 16;
+
+                int wallCount = (int)_WallCount;
+                if (wallCount < 0) wallCount = 0;
+                if (wallCount > 32) wallCount = 32;
+
+                for (int wi = 0; wi < waveCount; wi++)
                 {
-                    brightness = 1.0 - (waveDelta / _WaveThickness);
-                    brightness = pow(brightness, 2.0);
+                    float2 origin = float2(_WaveCenters[wi * 2], _WaveCenters[wi * 2 + 1]);
+                    float radius = _WaveRadii[wi];
+                    float energy = _WaveEnergies[wi];
+
+                    float dist = distance(worldPosXY, origin);
+                    float waveDelta = radius - dist;
+
+                    half b = 0;
+                    float effectiveLifetime = max(_EchoLifetime, _WaveThickness);
+                    if (waveDelta >= 0 && waveDelta <= effectiveLifetime)
+                    {
+                        b = (half)(pow(saturate(1.0 - waveDelta / effectiveLifetime), 2.0) * energy);
+                        if (waveDelta <= _WaveThickness)
+                        {
+                            b = (half)energy;
+                        }
+                    }
+
+                    if (b <= 0)
+                    {
+                        // still need occlusion? skip
+                    }
+                    else
+                    {
+                        // Occlusion: if any wall is strictly between origin and this pixel, skip this wave.
+                        float2 O = origin;
+                        float2 D = worldPosXY - O;
+                        float invDx = abs(D.x) > 0.0001 ? 1.0 / D.x : 1e10;
+                        float invDy = abs(D.y) > 0.0001 ? 1.0 / D.y : 1e10;
+
+                        bool occluded = false;
+                        for (int w = 0; w < wallCount; w++)
+                        {
+                            float cx = _WallData[w * 4];
+                            float cy = _WallData[w * 4 + 1];
+                            float hx = _WallData[w * 4 + 2];
+                            float hy = _WallData[w * 4 + 3];
+
+                            float2 mn = float2(cx - hx, cy - hy);
+                            float2 mx = float2(cx + hx, cy + hy);
+
+                            float2 t1 = (mn - O) * float2(invDx, invDy);
+                            float2 t2 = (mx - O) * float2(invDx, invDy);
+                            float2 tmin2 = min(t1, t2);
+                            float2 tmax2 = max(t1, t2);
+                            float tmin = max(tmin2.x, tmin2.y);
+                            float tmax = min(tmax2.x, tmax2.y);
+
+                            if (tmax >= 0.0 && tmin < tmax && tmin > 0.001 && tmax < 0.99)
+                            {
+                                occluded = true;
+                                break;
+                            }
+                        }
+
+                        if (!occluded)
+                        {
+                            if (b > brightness) brightness = b;
+                        }
+                    }
                 }
 
                 if (brightness <= 0)
                     discard;
-
-                // Occlusion: if any wall is strictly between center and this pixel, discard.
-                // A wall blocks only if it exits before reaching the pixel (tmax < 0.99),
-                // so the wall's own surface (tmax >= 0.99) is not self-occluded.
-                float2 O = _EchoCenter.xy;
-                float2 D = worldPosXY - O;
-                float invDx = abs(D.x) > 0.0001 ? 1.0 / D.x : 1e10;
-                float invDy = abs(D.y) > 0.0001 ? 1.0 / D.y : 1e10;
-
-                int wallCount = (int)_WallCount;
-                for (int w = 0; w < wallCount && w < 64; w++)
-                {
-                    float cx = _WallData[w * 4];
-                    float cy = _WallData[w * 4 + 1];
-                    float hx = _WallData[w * 4 + 2];
-                    float hy = _WallData[w * 4 + 3];
-
-                    float2 mn = float2(cx - hx, cy - hy);
-                    float2 mx = float2(cx + hx, cy + hy);
-
-                    float2 t1 = (mn - O) * float2(invDx, invDy);
-                    float2 t2 = (mx - O) * float2(invDx, invDy);
-                    float2 tmin2 = min(t1, t2);
-                    float2 tmax2 = max(t1, t2);
-                    float tmin = max(tmin2.x, tmin2.y);
-                    float tmax = min(tmax2.x, tmax2.y);
-
-                    if (tmax >= 0.0 && tmin < tmax && tmin > 0.001 && tmax < 0.99)
-                    {
-                        discard;
-                    }
-                }
 
                 half3 color = _ContourColor.rgb * brightness * tex.rgb;
 
