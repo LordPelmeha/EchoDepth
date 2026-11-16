@@ -130,7 +130,6 @@ GameObject:
   - component: {fileID: 58776797}
   - component: {fileID: 58776799}
   - component: {fileID: 58776798}
-  - component: {fileID: 58776800}
   m_Layer: 3
   m_Name: WallLeft (4)
   m_TagString: Untagged
@@ -258,20 +257,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &58776800
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 58776796}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.8
-  CanReflect: 1
 --- !u!1 &67625756
 GameObject:
   m_ObjectHideFlags: 0
@@ -421,7 +406,6 @@ GameObject:
   - component: {fileID: 123729270}
   - component: {fileID: 123729272}
   - component: {fileID: 123729271}
-  - component: {fileID: 123729273}
   m_Layer: 3
   m_Name: WallLeft (1)
   m_TagString: Untagged
@@ -549,20 +533,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &123729273
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 123729269}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.8
-  CanReflect: 1
 --- !u!1 &243666815
 GameObject:
   m_ObjectHideFlags: 0
@@ -574,7 +544,6 @@ GameObject:
   - component: {fileID: 243666816}
   - component: {fileID: 243666818}
   - component: {fileID: 243666817}
-  - component: {fileID: 243666819}
   m_Layer: 3
   m_Name: WallBottom
   m_TagString: Untagged
@@ -702,20 +671,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &243666819
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 243666815}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.8
-  CanReflect: 1
 --- !u!1 &342870022
 GameObject:
   m_ObjectHideFlags: 0
@@ -727,7 +682,6 @@ GameObject:
   - component: {fileID: 342870023}
   - component: {fileID: 342870025}
   - component: {fileID: 342870024}
-  - component: {fileID: 342870026}
   m_Layer: 0
   m_Name: Loot
   m_TagString: Untagged
@@ -855,20 +809,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
---- !u!114 &342870026
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 342870022}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.3
-  CanReflect: 1
 --- !u!1 &349716808
 GameObject:
   m_ObjectHideFlags: 0
@@ -1138,7 +1078,6 @@ GameObject:
   - component: {fileID: 497360893}
   - component: {fileID: 497360895}
   - component: {fileID: 497360894}
-  - component: {fileID: 497360896}
   m_Layer: 3
   m_Name: WallLeft (2)
   m_TagString: Untagged
@@ -1266,20 +1205,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &497360896
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 497360892}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.8
-  CanReflect: 1
 --- !u!1 &519420028
 GameObject:
   m_ObjectHideFlags: 0
@@ -1464,6 +1389,7 @@ GameObject:
   - component: {fileID: 584671268}
   - component: {fileID: 584671267}
   - component: {fileID: 584671266}
+  - component: {fileID: 584671272}
   - component: {fileID: 584671271}
   m_Layer: 0
   m_Name: Player
@@ -1531,6 +1457,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   moveSpeed: 5
+  sprintMultiplier: 1.5
 --- !u!61 &584671268
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -1672,10 +1599,122 @@ MonoBehaviour:
   m_GameObject: {fileID: 584671264}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f1d60f0cee9019d41b30d772bd82e9b7, type: 3}
+  m_Script: {fileID: 11500000, guid: 3bc7624750ba5b74d97d948516ca0176, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoInputReceiver
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerSoundSystem
+  _Step:
+    Clip: {fileID: 0}
+    MaxRadius: 2
+    Interval: 0.45
+    Volume: 0.3
+  _Run:
+    Clip: {fileID: 0}
+    MaxRadius: 3.5
+    Interval: 0.25
+    Volume: 0.6
+  _Click:
+    Clip: {fileID: 0}
+    MaxRadius: 9
+    Interval: 0
+    Volume: 1
   _EchoSystem: {fileID: 1154830088}
+--- !u!82 &584671272
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 584671264}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
@@ -1771,7 +1810,6 @@ GameObject:
   - component: {fileID: 768391242}
   - component: {fileID: 768391244}
   - component: {fileID: 768391243}
-  - component: {fileID: 768391245}
   m_Layer: 3
   m_Name: WallLeft (3)
   m_TagString: Untagged
@@ -1899,20 +1937,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &768391245
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 768391241}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.8
-  CanReflect: 1
 --- !u!21 &812166844
 Material:
   serializedVersion: 8
@@ -1953,7 +1977,6 @@ GameObject:
   - component: {fileID: 825454247}
   - component: {fileID: 825454249}
   - component: {fileID: 825454248}
-  - component: {fileID: 825454250}
   m_Layer: 3
   m_Name: WallRight
   m_TagString: Untagged
@@ -2081,20 +2104,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &825454250
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 825454246}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.8
-  CanReflect: 1
 --- !u!1 &985984716
 GameObject:
   m_ObjectHideFlags: 0
@@ -2106,7 +2115,6 @@ GameObject:
   - component: {fileID: 985984717}
   - component: {fileID: 985984719}
   - component: {fileID: 985984718}
-  - component: {fileID: 985984720}
   m_Layer: 3
   m_Name: WallLeft
   m_TagString: Untagged
@@ -2234,20 +2242,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &985984720
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 985984716}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.8
-  CanReflect: 1
 --- !u!1 &1149076831
 GameObject:
   m_ObjectHideFlags: 0
@@ -2259,7 +2253,6 @@ GameObject:
   - component: {fileID: 1149076832}
   - component: {fileID: 1149076834}
   - component: {fileID: 1149076833}
-  - component: {fileID: 1149076835}
   m_Layer: 3
   m_Name: WallLeft (5)
   m_TagString: Untagged
@@ -2387,20 +2380,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &1149076835
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1149076831}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.8
-  CanReflect: 1
 --- !u!1 &1154830087
 GameObject:
   m_ObjectHideFlags: 0
@@ -2431,19 +2410,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EchoSystem
   _EchoSpeed: 7
-  _FadeDuration: 2
-  _MaxRadius: 10
-  _WaveThickness: 1.5
-  _SpeedDecay: 0.3
-  _ReflectionSpeedMult: 0.85
-  _MinEnergy: 0.1
-  _MaxFronts: 16
-  _MaxGeneration: 2
   _Player: {fileID: 584671265}
-  _EchoRingTemplate: {fileID: 441596759}
-  _WallLayerMask:
-    serializedVersion: 2
-    m_Bits: 8
 --- !u!4 &1154830089
 Transform:
   m_ObjectHideFlags: 0
@@ -2515,7 +2482,6 @@ GameObject:
   - component: {fileID: 1476582887}
   - component: {fileID: 1476582889}
   - component: {fileID: 1476582888}
-  - component: {fileID: 1476582890}
   m_Layer: 3
   m_Name: WallTop
   m_TagString: Untagged
@@ -2643,20 +2609,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &1476582890
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1476582886}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.8
-  CanReflect: 1
 --- !u!1 &1518866840
 GameObject:
   m_ObjectHideFlags: 0
@@ -2843,7 +2795,6 @@ GameObject:
   - component: {fileID: 2058096892}
   - component: {fileID: 2058096894}
   - component: {fileID: 2058096893}
-  - component: {fileID: 2058096895}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -2971,20 +2922,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
---- !u!114 &2058096895
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2058096891}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a283601d608c492478c8656161a6e4d6, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EchoReflector
-  Reflectivity: 0.1
-  CanReflect: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -3,7 +3,8 @@ using UnityEngine.InputSystem;
 
 public class PlayerMovement : MonoBehaviour
 {
-    public float moveSpeed = 5f;
+    [SerializeField] private float walkSpeed = 5f;
+    [SerializeField] private float runSpeed = 8f;
 
     private Rigidbody2D rb;
     private Vector2 moveInput;
@@ -18,8 +19,15 @@ public class PlayerMovement : MonoBehaviour
         moveInput = value.Get<Vector2>();
     }
 
+    private bool IsSprinting()
+    {
+        var action = InputSystem.actions.FindAction("Sprint");
+        return action != null && action.ReadValue<float>() > 0.5f;
+    }
+
     private void FixedUpdate()
     {
-        rb.linearVelocity = moveInput.normalized * moveSpeed;
+        float speed = IsSprinting() ? runSpeed : walkSpeed;
+        rb.linearVelocity = moveInput.normalized * speed;
     }
 }

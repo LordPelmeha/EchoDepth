@@ -2,48 +2,33 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
 
-    [ExecuteAlways]
-    public class EchoSystem : MonoBehaviour
-    {
-        public static EchoSystem Instance { get; private set; }
+[ExecuteAlways]
+public class EchoSystem : MonoBehaviour
+{
+    public static EchoSystem Instance { get; private set; }
 
 #if UNITY_EDITOR
-        [UnityEditor.InitializeOnLoadMethod]
-        private static void EditorInit()
-        {
-            Shader.SetGlobalFloat("_EditMode", 1f);
-        }
+    [UnityEditor.InitializeOnLoadMethod]
+    private static void EditorInit()
+    {
+        Shader.SetGlobalFloat("_EditMode", 1f);
+    }
 #endif
 
     [Header("Echo Settings")]
     [SerializeField] private float _EchoSpeed = 7f;
-    [SerializeField] private float _FadeDuration = 2f;
-    [SerializeField] private float _MaxRadius = 10f;
-    [SerializeField] private float _WaveThickness = 1.5f;
-    [SerializeField] private float _SpeedDecay = 0.3f;
-    [SerializeField] private float _ReflectionSpeedMult = 0.85f;
-    [SerializeField] private float _MinEnergy = 0.1f;
-    [SerializeField] private int _MaxFronts = 16;
-    [SerializeField] private int _MaxGeneration = 2;
 
     [Header("References")]
     [SerializeField] private Transform _Player;
-    [SerializeField] private LineRenderer _EchoRingTemplate;
-    [SerializeField] private LayerMask _WallLayerMask;
 
     private readonly List<WaveFront> _fronts = new List<WaveFront>();
 
-    private readonly float[] _wallData = new float[256];
-    private int _wallDataCount;
+    private readonly float[] _occluderData = new float[256];
+    private int _occluderCount;
 
     private readonly List<LineRenderer> _segments = new List<LineRenderer>();
     private const int MaxSegments = 96;
-
-    private struct SegEntry
-    {
-        public List<Vector3> Points;
-        public WaveFront Front;
-    }
+    private const int RingPointCount = 64;
 
     private void Awake()
     {
@@ -51,17 +36,9 @@ using System.Collections.Generic;
         Shader.SetGlobalFloat("_EditMode", Application.isPlaying ? 0f : 1f);
 
         Material mat = null;
-        if (_EchoRingTemplate != null)
-        {
-            mat = _EchoRingTemplate.sharedMaterial;
-            _EchoRingTemplate.gameObject.SetActive(false);
-        }
-        if (mat == null)
-        {
-            var sh = Shader.Find("Sprites/Default");
-            mat = new Material(sh);
-            mat.color = Color.white;
-        }
+        var sh = Shader.Find("Sprites/Default");
+        mat = new Material(sh);
+        mat.color = Color.white;
 
         if (Application.isPlaying)
         {
@@ -75,7 +52,7 @@ using System.Collections.Generic;
                 lr.endColor = Color.white;
                 lr.startWidth = 0.2f;
                 lr.endWidth = 0.2f;
-                lr.loop = false;
+                lr.loop = true;
                 lr.useWorldSpace = true;
                 lr.alignment = LineAlignment.View;
                 lr.sortingLayerName = "Default";
@@ -110,8 +87,7 @@ using System.Collections.Generic;
         if (!Application.isPlaying)
         {
             Shader.SetGlobalInt("_WaveCount", 0);
-            Shader.SetGlobalFloat("_EchoLifetime", _FadeDuration * _EchoSpeed);
-            Shader.SetGlobalFloat("_WallCount", 0f);
+            Shader.SetGlobalFloat("_OccluderCount", 0f);
             return;
         }
 
@@ -121,172 +97,63 @@ using System.Collections.Generic;
         {
             WaveFront f = _fronts[i];
             f.Age += dt;
-            f.Radius += f.Speed * dt;
-            f.Energy = f.InitialEnergy * (1f - f.Radius / f.MaxRadius);
-            if (f.Energy < 0f) f.Energy = 0f;
-            f.Speed = f.InitialSpeed * (1f - _SpeedDecay * (f.Radius / f.MaxRadius));
-            if (f.Speed < 0.1f) f.Speed = 0.1f;
+            f.Radius += _EchoSpeed * dt;
+            float lifeTime = f.MaxRadius / _EchoSpeed;
+            f.Energy = Mathf.Clamp01(1f - f.Age / lifeTime);
 
-            if (f.Energy < _MinEnergy || f.Radius >= f.MaxRadius)
+            if (f.Energy <= 0f)
             {
                 _fronts.RemoveAt(i);
             }
         }
 
-        _wallDataCount = 0;
-        foreach (var col in GameObject.FindObjectsOfType<Collider2D>())
+        _occluderCount = 0;
+        int dataIdx = 0;
+        foreach (var col in Object.FindObjectsOfType<Collider2D>())
         {
-            if (col.gameObject.layer != LayerMask.NameToLayer("Walls")) continue;
-            if (_wallDataCount + 4 > _wallData.Length) break;
+            var sr = col.GetComponent<SpriteRenderer>();
+            if (sr == null) continue;
+            var mat = sr.sharedMaterial;
+            if (mat == null || mat.shader.name != "Echo Depth/EchoReveal") continue;
+            if (dataIdx + 4 > _occluderData.Length) break;
             Bounds b = col.bounds;
-            _wallData[_wallDataCount++] = b.center.x;
-            _wallData[_wallDataCount++] = b.center.y;
-            _wallData[_wallDataCount++] = b.extents.x;
-            _wallData[_wallDataCount++] = b.extents.y;
+            _occluderData[dataIdx++] = b.center.x;
+            _occluderData[dataIdx++] = b.center.y;
+            _occluderData[dataIdx++] = b.extents.x;
+            _occluderData[dataIdx++] = b.extents.y;
         }
-        _wallDataCount /= 4;
+        _occluderCount = dataIdx / 4;
 
-        var allSegments = new List<SegEntry>();
-        int frontSnapshot = _fronts.Count;
-        for (int fi = 0; fi < frontSnapshot; fi++)
-        {
-            if (fi >= _fronts.Count) break;
-            WaveFront front = _fronts[fi];
-            int rayCount = front.Generation == 0 ? 360 : 90;
-
-            var segLists = new List<List<Vector3>>();
-            var cur = new List<Vector3>();
-
-            Collider2D prevCollider = null;
-            float prevDist = 0f;
-            Vector3 prevPos = Vector3.zero;
-            bool hasPrev = false;
-
-            for (int i = 0; i <= rayCount; i++)
-            {
-                float angle = i * Mathf.PI * 2f / rayCount;
-                Vector2 dir = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
-
-                RaycastHit2D hit = Physics2D.Raycast(front.Origin, dir, front.Radius, _WallLayerMask);
-                Collider2D curCollider = hit.collider;
-                bool curHit = curCollider != null;
-
-                Vector3 pos;
-                float curDist;
-                if (curHit)
-                {
-                    pos = hit.point;
-                    curDist = hit.distance;
-                }
-                else
-                {
-                    pos = front.Origin + (Vector2)(dir * front.Radius);
-                    curDist = front.Radius;
-                }
-
-                if (curHit)
-                {
-                    bool isNew = (curCollider != front.SourceCollider) && !front.ReflectedColliders.Contains(curCollider);
-                    if (isNew)
-                    {
-                        bool canSpawnThisFrame = front.Generation == 0 || (Time.frameCount % 2 == 0);
-                        EchoReflector reflector = curCollider.GetComponent<EchoReflector>();
-                        float reflectivity = reflector != null ? reflector.Reflectivity : 0.8f;
-                        bool canReflect = reflector != null ? reflector.CanReflect : true;
-                        float spawnedEnergy = front.Energy * reflectivity;
-                        bool permanentSkip = !canReflect || reflectivity <= 0f || front.Generation >= _MaxGeneration || spawnedEnergy < _MinEnergy;
-                        bool blockedByLimits = front.Generation >= _MaxGeneration || _fronts.Count >= _MaxFronts || spawnedEnergy < _MinEnergy || !canReflect || reflectivity <= 0f;
-
-                        if (canSpawnThisFrame && !blockedByLimits)
-                        {
-                            front.ReflectedColliders.Add(curCollider);
-                            WaveFront child = new WaveFront
-                            {
-                                Origin = hit.point + hit.normal * 0.15f,
-                                Radius = 0f,
-                                Speed = front.Speed * _ReflectionSpeedMult,
-                                InitialSpeed = front.Speed * _ReflectionSpeedMult,
-                                Energy = spawnedEnergy,
-                                InitialEnergy = spawnedEnergy,
-                                Generation = front.Generation + 1,
-                                Age = 0f,
-                                SourceCollider = curCollider,
-                                MaxRadius = _MaxRadius * 0.8f
-                            };
-                            _fronts.Add(child);
-                        }
-                        else if (permanentSkip)
-                        {
-                            front.ReflectedColliders.Add(curCollider);
-                        }
-                    }
-                }
-
-                if (hasPrev)
-                {
-                    bool colliderChanged = (curCollider != prevCollider);
-                    bool hitStatusChanged = (curHit != (prevCollider != null));
-                    float radialDelta = Mathf.Abs(curDist - prevDist);
-                    float straightDist = Vector3.Distance(prevPos, pos);
-                    float dynThreshold = Mathf.Max(1.5f, front.Radius * 0.15f);
-                    bool shouldBreak = colliderChanged || hitStatusChanged || radialDelta > 1.0f || straightDist > dynThreshold;
-                    if (shouldBreak && cur.Count > 0)
-                    {
-                        segLists.Add(cur);
-                        cur = new List<Vector3>();
-                    }
-                }
-
-                cur.Add(pos);
-                prevCollider = curCollider;
-                prevDist = curDist;
-                prevPos = pos;
-                hasPrev = true;
-            }
-
-            if (cur.Count > 0) segLists.Add(cur);
-
-            foreach (var seg in segLists)
-            {
-                if (seg.Count < 2) continue;
-                allSegments.Add(new SegEntry { Points = seg, Front = front });
-            }
-        }
-
-        allSegments.Sort((a, b) => b.Front.Energy.CompareTo(a.Front.Energy));
-
+        int activeSegments = Mathf.Min(_fronts.Count, _segments.Count);
         for (int s = 0; s < _segments.Count; s++)
         {
-            _segments[s].positionCount = 0;
-            _segments[s].gameObject.SetActive(false);
-        }
-
-        int idx = 0;
-        foreach (var entry in allSegments)
-        {
-            if (idx >= _segments.Count) break;
-            LineRenderer lr = _segments[idx];
-            List<Vector3> pts = entry.Points;
-            if (pts.Count < 2) { idx++; continue; }
-            lr.positionCount = pts.Count;
-            lr.SetPositions(pts.ToArray());
-
-            Color col;
-            switch (entry.Front.Generation)
+            if (s < activeSegments)
             {
-                case 0: col = Color.white; break;
-                case 1: col = new Color(0.7f, 0.85f, 1f, 1f); break;
-                default: col = new Color(0.5f, 0.7f, 1f, 1f); break;
+                WaveFront f = _fronts[s];
+                LineRenderer lr = _segments[s];
+                lr.positionCount = RingPointCount;
+                var pts = new Vector3[RingPointCount];
+                for (int i = 0; i < RingPointCount; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / RingPointCount;
+                    pts[i] = f.Origin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * f.Radius;
+                }
+                lr.SetPositions(pts);
+                float e = Mathf.Clamp01(f.Energy);
+                Color col = Color.white;
+                col.a = e;
+                lr.startColor = col;
+                lr.endColor = col;
+                float w = 0.2f * Mathf.Clamp(e, 0.1f, 1f);
+                lr.startWidth = w;
+                lr.endWidth = w;
+                lr.gameObject.SetActive(true);
             }
-            float e = Mathf.Clamp01(entry.Front.Energy);
-            col.a = e;
-            lr.startColor = col;
-            lr.endColor = col;
-            float w = 0.2f * Mathf.Clamp(e, 0.2f, 1f);
-            lr.startWidth = w;
-            lr.endWidth = w;
-            lr.gameObject.SetActive(true);
-            idx++;
+            else
+            {
+                _segments[s].positionCount = 0;
+                _segments[s].gameObject.SetActive(false);
+            }
         }
 
         int waveCount = Mathf.Min(_fronts.Count, 16);
@@ -304,45 +171,22 @@ using System.Collections.Generic;
         Shader.SetGlobalFloatArray("_WaveCenters", centers);
         Shader.SetGlobalFloatArray("_WaveRadii", radii);
         Shader.SetGlobalFloatArray("_WaveEnergies", energies);
-        Shader.SetGlobalFloat("_EchoLifetime", _FadeDuration * _EchoSpeed);
-        Shader.SetGlobalFloat("_WaveThickness", _WaveThickness);
-        Shader.SetGlobalFloat("_WallCount", _wallDataCount);
-        Shader.SetGlobalFloatArray("_WallData", _wallData);
+        Shader.SetGlobalFloat("_OccluderCount", _occluderCount);
+        Shader.SetGlobalFloatArray("_OccluderData", _occluderData);
     }
 
-    public void TriggerEcho()
+    public void TriggerEcho(float maxRadius)
     {
-        if (_Player != null && _fronts.Count < _MaxFronts)
+        if (_Player == null) return;
+        WaveFront f = new WaveFront
         {
-            WaveFront f = new WaveFront
-            {
-                Origin = _Player.position,
-                Radius = 0f,
-                Speed = _EchoSpeed,
-                InitialSpeed = _EchoSpeed,
-                Energy = 1f,
-                InitialEnergy = 1f,
-                Generation = 0,
-                Age = 0f,
-                SourceCollider = null,
-                MaxRadius = _MaxRadius
-            };
-            _fronts.Add(f);
-        }
-    }
-
-    private void OnEcho(InputValue value)
-    {
-        TriggerEcho();
-    }
-
-    private void OnEcho()
-    {
-        TriggerEcho();
-    }
-
-    private void OnEcho(float value)
-    {
-        TriggerEcho();
+            Origin = _Player.position,
+            Radius = 0f,
+            Speed = _EchoSpeed,
+            Energy = 1f,
+            Age = 0f,
+            MaxRadius = maxRadius
+        };
+        _fronts.Add(f);
     }
 }
