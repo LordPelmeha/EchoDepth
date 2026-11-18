@@ -21,9 +21,6 @@ public class PlayerSoundSystem : MonoBehaviour
     [Header("Debug")]
     [SerializeField] private float _MinMoveThreshold = 0.0001f;
 
-    [Header("References")]
-    [SerializeField] private EchoSystem _EchoSystem;
-
     private AudioSource _AudioSource;
     private Vector2 _MoveInput;
     private Vector3 _LastPosition;
@@ -33,7 +30,6 @@ public class PlayerSoundSystem : MonoBehaviour
     {
         _AudioSource = GetComponent<AudioSource>();
         _LastPosition = transform.position;
-        if (_EchoSystem == null) _EchoSystem = EchoSystem.Instance;
     }
 
     private void OnMove(InputValue value)
@@ -45,7 +41,7 @@ public class PlayerSoundSystem : MonoBehaviour
     {
         if (!value.isPressed) return;
         PlaySound(_Click.Clip, _Click.Volume);
-        TriggerEcho(_Click.MaxRadius);
+        EmitPlayerSound(_Click.Clip, _Click.MaxRadius, _Click.Volume, SoundType.Click, createEchoWave: true);
     }
 
     private bool IsSprinting()
@@ -74,7 +70,7 @@ public class PlayerSoundSystem : MonoBehaviour
     private void PlayStep(SoundSettings s)
     {
         PlaySound(s.Clip, s.Volume);
-        TriggerEcho(s.MaxRadius);
+        EmitPlayerSound(s.Clip, s.MaxRadius, s.Volume, SoundType.Step, createEchoWave: true);
     }
 
     private void PlaySound(AudioClip clip, float volume)
@@ -83,9 +79,12 @@ public class PlayerSoundSystem : MonoBehaviour
         _AudioSource.PlayOneShot(clip, volume);
     }
 
-    private void TriggerEcho(float maxRadius)
+    private void EmitPlayerSound(AudioClip clip, float radius, float volume, SoundType type, bool createEchoWave)
     {
-        var echo = _EchoSystem != null ? _EchoSystem : EchoSystem.Instance;
-        echo?.TriggerEcho(maxRadius);
+        SoundManager sm = SoundManager.Instance;
+        if (sm != null)
+        {
+            sm.EmitSound(transform.position, radius, volume, type, gameObject, clip, volume, createEchoWave);
+        }
     }
 }

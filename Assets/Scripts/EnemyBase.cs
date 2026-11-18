@@ -1,0 +1,122 @@
+using UnityEngine;
+
+public abstract class EnemyBase : MonoBehaviour
+{
+    [Header("References")]
+    [SerializeField] protected Rigidbody2D _Rigidbody;
+    [SerializeField] protected SpriteRenderer _SpriteRenderer;
+    [SerializeField] protected Collider2D _Collider;
+
+    [Header("Stuck Detection")]
+    [SerializeField] private float _StuckDistanceThreshold = 0.01f;
+    [SerializeField] private float _StuckTimeThreshold = 1f;
+
+    [Header("Debug Visual")]
+    [SerializeField] private Color _DebugColor = Color.red;
+
+    private Vector3 _LastPosition;
+    private float _StuckTimer;
+
+    private Vector3 _MoveTarget;
+    private float _MoveSpeed;
+    private bool _HasMoveTarget;
+
+    public bool IsStuck => _StuckTimer >= _StuckTimeThreshold;
+
+    protected virtual void Awake()
+    {
+        if (_Rigidbody == null) _Rigidbody = GetComponent<Rigidbody2D>();
+        if (_SpriteRenderer == null) _SpriteRenderer = GetComponent<SpriteRenderer>();
+        if (_Collider == null) _Collider = GetComponent<Collider2D>();
+
+        if (_SpriteRenderer != null && _SpriteRenderer.sprite == null)
+        {
+            var tex = new Texture2D(32, 32, TextureFormat.RGBA32, false);
+            for (int x = 0; x < 32; x++)
+                for (int y = 0; y < 32; y++)
+                    tex.SetPixel(x, y, _DebugColor);
+            tex.Apply();
+            _SpriteRenderer.sprite = Sprite.Create(tex, new Rect(0, 0, 32, 32), new Vector2(0.5f, 0.5f), 32f);
+        }
+
+        _LastPosition = _Rigidbody != null ? _Rigidbody.position : transform.position;
+    }
+
+    protected virtual void Update()
+    {
+        UpdateStuckDetection();
+    }
+
+    protected virtual void FixedUpdate()
+    {
+        if (!_HasMoveTarget || _Rigidbody == null) return;
+
+        Vector3 current = _Rigidbody.position;
+        Vector3 toTarget = _MoveTarget - current;
+        if (toTarget.sqrMagnitude < 0.0001f)
+        {
+            _HasMoveTarget = false;
+            return;
+        }
+
+        Vector3 direction = toTarget.normalized;
+
+        int wallMask = LayerMask.GetMask("Walls");
+        RaycastHit2D hit = Physics2D.Raycast(current, direction, 1f, wallMask);
+        if (hit.collider != null)
+        {
+            Vector3 leftDir = Quaternion.Euler(0, 0, 45f) * direction;
+            Vector3 rightDir = Quaternion.Euler(0, 0, -45f) * direction;
+
+            bool leftClear = Physics2D.Raycast(current, leftDir, 1f, wallMask).collider == null;
+            bool rightClear = Physics2D.Raycast(current, rightDir, 1f, wallMask).collider == null;
+
+            if (leftClear)
+                direction = leftDir;
+            else if (rightClear)
+                direction = rightDir;
+            else
+            {
+                _HasMoveTarget = false;
+                return;
+            }
+        }
+
+        Vector3 nextPos = current + direction * _MoveSpeed * Time.fixedDeltaTime;
+        _Rigidbody.MovePosition(nextPos);
+
+        _HasMoveTarget = false;
+
+        if (_SpriteRenderer != null && direction.x != 0f)
+        {
+            _SpriteRenderer.flipX = direction.x < 0f;
+        }
+    }
+
+    private void UpdateStuckDetection()
+    {
+        Vector3 current = _Rigidbody != null ? _Rigidbody.position : transform.position;
+        if (Vector3.Distance(current, _LastPosition) < _StuckDistanceThreshold)
+        {
+            _StuckTimer += Time.deltaTime;
+        }
+        else
+        {
+            _StuckTimer = 0f;
+        }
+        _LastPosition = current;
+    }
+
+    public void ClearStuck()
+    {
+        _StuckTimer = 0f;
+        _LastPosition = _Rigidbody != null ? _Rigidbody.position : transform.position;
+    }
+
+    public void MoveTowards(Vector3 target, float speed)
+    {
+        _MoveTarget = target;
+        _MoveSpeed = speed;
+        _HasMoveTarget = true;
+    }
+}
