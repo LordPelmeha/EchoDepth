@@ -117,6 +117,14 @@ Shader "Echo Depth/EchoReveal"
                         float2 mn = float2(cx - hx, cy - hy);
                         float2 mx = float2(cx + hx, cy + hy);
 
+                        // An object must never occlude itself: if this pixel lies
+                        // inside the occluder's own bounds, skip it.
+                        if (worldPosXY.x >= mn.x && worldPosXY.x <= mx.x &&
+                            worldPosXY.y >= mn.y && worldPosXY.y <= mx.y)
+                        {
+                            continue;
+                        }
+
                         float2 t1 = (mn - O) * float2(invDx, invDy);
                         float2 t2 = (mx - O) * float2(invDx, invDy);
                         float2 tmin2 = min(t1, t2);
@@ -124,7 +132,7 @@ Shader "Echo Depth/EchoReveal"
                         float tmin = max(tmin2.x, tmin2.y);
                         float tmax = min(tmax2.x, tmax2.y);
 
-                        if (tmax >= 0.0 && tmin < tmax && tmin > 0.001 && tmax < 0.99)
+                        if (tmax >= 0.0 && tmin < tmax && tmin > 0.001 && tmax < 1.0)
                         {
                             occluded = true;
                             break;

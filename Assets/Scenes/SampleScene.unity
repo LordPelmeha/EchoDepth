@@ -1707,6 +1707,7 @@ GameObject:
   - component: {fileID: 584671267}
   - component: {fileID: 584671266}
   - component: {fileID: 584671272}
+  - component: {fileID: 584671273}
   - component: {fileID: 584671271}
   m_Layer: 0
   m_Name: Player
@@ -1775,6 +1776,31 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
   walkSpeed: 5
   runSpeed: 8
+--- !u!114 &584671273
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 584671264}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0f06b1adc6314b00bca45abd12972376, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Taser
+  _range: 8
+  _maxCharges: 3
+  _rechargeTime: 20
+  _hitMask:
+    serializedVersion: 2
+    m_Bits: 9
+  _noiseRadius: 4
+  _createEchoWave: 1
+  _shotClip: {fileID: 0}
+  _shotVolume: 0.5
+  _beamDuration: 0.15
+  _beamColor: {r: 0, g: 1, b: 1, a: 1}
+
 --- !u!61 &584671268
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -3256,8 +3282,8 @@ GameObject:
   - component: {fileID: 2058096893}
   - component: {fileID: 2058096898}
   - component: {fileID: 2058096897}
-  - component: {fileID: 2058096896}
-  - component: {fileID: 2058096895}
+  - component: {fileID: 2058096900}
+  - component: {fileID: 2058096899}
   m_Layer: 0
   m_Name: Enemy
   m_TagString: Untagged
@@ -3325,7 +3351,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.0001, y: 0.0001}
+  m_Size: {x: 1, y: 1}
   m_EdgeRadius: 0
 --- !u!212 &2058096894
 SpriteRenderer:
@@ -3386,37 +3412,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!114 &2058096895
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2058096891}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 259f4d2a82f996141924e72f07c94480, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PatrolPath
-  _Waypoints:
-  - {fileID: 1816498286}
-  - {fileID: 274504351}
-  - {fileID: 576626226}
-  - {fileID: 2016054168}
---- !u!114 &2058096896
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2058096891}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 90b593bd859267e478b0ebc6126ce431, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyHearing
-  _HearingRadius: 6
-  _SensitivityMap: []
 --- !u!114 &2058096897
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3435,15 +3430,11 @@ MonoBehaviour:
   _StuckDistanceThreshold: 0.01
   _StuckTimeThreshold: 1
   _DebugColor: {r: 1, g: 0, b: 0, a: 1}
-  _PatrolPath: {fileID: 0}
-  _HearingRadius: 6
-  _MoveSpeed: 2
-  _InvestigateWaitMin: 5
-  _InvestigateWaitMax: 10
-  _SensitiveToStep: 1
-  _SensitiveToRun: 1
-  _SensitiveToClick: 1
-  _SensitiveToThrow: 1
+  _patrolSpeed: 1.5
+  _slowChaseSpeed: 2.5
+  _fastChaseSpeed: 4.5
+  _patrolArea: {fileID: 2058096899}
+  _aggression: {fileID: 2058096900}
 --- !u!50 &2058096898
 Rigidbody2D:
   serializedVersion: 5
@@ -3471,6 +3462,45 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 0
+--- !u!114 &2058096899
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2058096891}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4857e7cbe0b977243ad15426ec416927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PatrolArea
+  _patrolRadius: 4
+  _minWaitTime: 2
+  _maxWaitTime: 5
+  _wallMask:
+    serializedVersion: 2
+    m_Bits: 8
+  _centerOverride: {fileID: 0}
+--- !u!114 &2058096900
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2058096891}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68ffcaf1d62f66346a50848b1da47c3d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAggression
+  _decayRate: 0.4
+  _slowChaseThreshold: 1
+  _fastChaseThreshold: 3
+  _interestMax: 4.5
+  _blockByWalls: 1
+  _wallMask:
+    serializedVersion: 2
+    m_Bits: 8
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

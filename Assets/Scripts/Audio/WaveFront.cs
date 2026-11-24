@@ -2,6 +2,7 @@ using UnityEngine;
 
 public class WaveFront
 {
+    public int Id;
     public Vector2 Origin;
     public float Radius;
     public float Speed;

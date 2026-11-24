@@ -1,0 +1,316 @@
+using UnityEngine;
+
+public class ListenerAI : EnemyBase, IStunnable
+{
+    public enum ListenerState { Patrolling, ChasingSlow, ChasingFast, Returning, Stunned }
+
+    [Header("Listener Settings")]
+    [SerializeField] private float _patrolSpeed = 1.5f;
+    [SerializeField] private float _slowChaseSpeed = 2.5f;
+    [SerializeField] private float _fastChaseSpeed = 4.5f;
+
+    [Header("Stun")]
+    [SerializeField] private float _stunRestDuration = 10f;
+    [SerializeField] private float _stunAwakeningDuration = 3f;
+    [SerializeField] private float _stunRecoveryDuration = 5f;
+    [SerializeField] private float _postStunDuration = 30f;
+    [SerializeField] private float _postStunSpeedMultiplier = 1.3f;
+
+    [Header("References")]
+    [SerializeField] private PatrolArea _patrolArea;
+    [SerializeField] private EnemyAggression _aggression;
+
+    private enum StunPhase { None, Rest, Awakening, Recovery }
+    private StunPhase _stunPhase = StunPhase.None;
+    private float _stunTimer;
+    private Vector3 _stunSource;
+    private bool _postStun;
+    private float _postStunTimer;
+    private Vector2 _postStunTarget;
+    private bool _hasPostStunTarget;
+    private MaterialPropertyBlock _mpb;
+    private Color _originalColor;
+    private bool _hasOriginalColor;
+
+    private ListenerState _state = ListenerState.Patrolling;
+    private Vector2 _patrolTarget;
+    private bool _hasPatrolTarget;
+    private float _waitTimer;
+    private Vector2 _gizmoTarget;
+
+    protected override void Awake()
+    {
+        base.Awake();
+        if (_patrolArea == null) _patrolArea = GetComponent<PatrolArea>();
+        if (_aggression == null) _aggression = GetComponent<EnemyAggression>();
+        if (_SpriteRenderer != null)
+        {
+            _originalColor = _SpriteRenderer.color;
+            _hasOriginalColor = true;
+        }
+        _mpb = new MaterialPropertyBlock();
+    }
+
+    protected override void Update()
+    {
+        base.Update();
+
+        if (_patrolArea == null || _aggression == null) return;
+
+        float interest = _aggression.CurrentInterest;
+        float slowThreshold = _aggression.EffectiveSlowThreshold;
+        float fastThreshold = _aggression.EffectiveFastThreshold;
+
+        if (_postStun)
+        {
+            _postStunTimer -= Time.deltaTime;
+            if (_postStunTimer <= 0f)
+            {
+                _postStun = false;
+                _aggression.SetAggressive(false);
+            }
+        }
+
+        if (_stunPhase != StunPhase.None)
+        {
+            _stunTimer -= Time.deltaTime;
+
+            switch (_stunPhase)
+            {
+                case StunPhase.Rest:
+                    SetVisualGray();
+                    break;
+                case StunPhase.Awakening:
+                    PulseVisual();
+                    break;
+                case StunPhase.Recovery:
+                    SetVisualRed();
+                    break;
+            }
+
+            if (_stunTimer <= 0f)
+            {
+                if (_stunPhase == StunPhase.Rest)
+                {
+                    _stunPhase = StunPhase.Awakening;
+                    _stunTimer = _stunAwakeningDuration;
+                }
+                else if (_stunPhase == StunPhase.Awakening)
+                {
+                    _stunPhase = StunPhase.Recovery;
+                    _stunTimer = _stunRecoveryDuration;
+                }
+                else if (_stunPhase == StunPhase.Recovery)
+                {
+                    EndStun(interest, slowThreshold);
+                }
+            }
+
+            return;
+        }
+
+        if (interest >= fastThreshold && _state != ListenerState.Stunned)
+            _state = ListenerState.ChasingFast;
+        else if (interest >= slowThreshold && _state != ListenerState.ChasingFast && _state != ListenerState.Stunned)
+            _state = ListenerState.ChasingSlow;
+        else if (interest < slowThreshold && (_state == ListenerState.ChasingSlow || _state == ListenerState.ChasingFast))
+            _state = ListenerState.Returning;
+
+        if (IsStuck && (_state == ListenerState.ChasingSlow || _state == ListenerState.ChasingFast))
+        {
+            _state = ListenerState.Returning;
+            ClearStuck();
+        }
+
+        float speedMult = _postStun ? _postStunSpeedMultiplier : 1f;
+
+        switch (_state)
+        {
+            case ListenerState.Patrolling:
+                UpdatePatrolling();
+                break;
+            case ListenerState.ChasingSlow:
+                UpdateChasing(_slowChaseSpeed * speedMult);
+                break;
+            case ListenerState.ChasingFast:
+                UpdateChasing(_fastChaseSpeed * speedMult);
+                break;
+            case ListenerState.Returning:
+                UpdateReturning();
+                break;
+            case ListenerState.Stunned:
+                break;
+        }
+    }
+
+    public void Stun(Vector3 sourcePosition)
+    {
+        if (_stunPhase != StunPhase.None)
+        {
+            _stunPhase = StunPhase.Rest;
+            _stunTimer = _stunRestDuration;
+            _hasPostStunTarget = false;
+            SetVisualGray();
+            Debug.Log("[Taser] Stun extended");
+            return;
+        }
+
+        _state = ListenerState.Stunned;
+        _hasPatrolTarget = false;
+        _waitTimer = 0f;
+        _hasPostStunTarget = false;
+
+        _stunPhase = StunPhase.Rest;
+        _stunTimer = _stunRestDuration;
+        _stunSource = sourcePosition;
+
+        ClearStuck();
+        SetVisualGray();
+    }
+
+    private void EndStun(float interest, float slowThreshold)
+    {
+        _stunPhase = StunPhase.None;
+        RestoreVisual();
+        ClearStuck();
+
+        bool highInterest = interest >= slowThreshold;
+        if (highInterest)
+        {
+            _postStunTarget = _aggression.LastHeardPos;
+            _state = ListenerState.ChasingSlow;
+        }
+        else
+        {
+            _postStunTarget = _patrolArea.GetReachablePoint((Vector2)_stunSource);
+            _state = ListenerState.Patrolling;
+        }
+        _hasPostStunTarget = true;
+        _postStun = true;
+        _postStunTimer = _postStunDuration;
+        _aggression.SetAggressive(true);
+    }
+
+    private void UpdatePatrolling()
+    {
+        if (_waitTimer > 0f)
+        {
+            _waitTimer -= Time.deltaTime;
+            if (_waitTimer <= 0f)
+            {
+                _waitTimer = 0f;
+                _hasPatrolTarget = false;
+            }
+            _gizmoTarget = transform.position;
+            return;
+        }
+
+        if (!_hasPatrolTarget)
+        {
+            _patrolTarget = _patrolArea.PickNextPoint();
+            _hasPatrolTarget = true;
+        }
+
+        float dist = Vector2.Distance(transform.position, _patrolTarget);
+        if (dist < 0.2f)
+        {
+            _waitTimer = Random.Range(_patrolArea.MinWaitTime, _patrolArea.MaxWaitTime);
+            _gizmoTarget = _patrolTarget;
+            return;
+        }
+
+        _gizmoTarget = _patrolTarget;
+        MoveTowards(_patrolTarget, _patrolSpeed * (_postStun ? _postStunSpeedMultiplier : 1f));
+    }
+
+    private void UpdateChasing(float speed)
+    {
+        if (_hasPostStunTarget)
+        {
+            float interest = _aggression.CurrentInterest;
+            if (Vector2.Distance(_aggression.LastHeardPos, _postStunTarget) > 0.5f && interest > _aggression.EffectiveSlowThreshold)
+            {
+                _postStunTarget = _aggression.LastHeardPos;
+            }
+
+            Vector2 target = _patrolArea.GetReachablePoint(_postStunTarget);
+            _gizmoTarget = target;
+            float dist = Vector2.Distance(transform.position, target);
+            if (dist < 0.2f)
+            {
+                _hasPostStunTarget = false;
+            }
+            else
+            {
+                MoveTowards(target, speed);
+                return;
+            }
+        }
+
+        Vector2 normalTarget = _patrolArea.GetReachablePoint(_aggression.LastHeardPos);
+        _gizmoTarget = normalTarget;
+        MoveTowards(normalTarget, speed);
+    }
+
+    private void UpdateReturning()
+    {
+        Vector2 center = _patrolArea.Center;
+        _gizmoTarget = center;
+        float dist = Vector2.Distance(transform.position, center);
+        if (dist < 0.2f)
+        {
+            _state = ListenerState.Patrolling;
+            _hasPatrolTarget = false;
+            _waitTimer = 0f;
+            return;
+        }
+        MoveTowards(center, _patrolSpeed * (_postStun ? _postStunSpeedMultiplier : 1f));
+    }
+
+    private void SetVisualGray()
+    {
+        if (_SpriteRenderer == null) return;
+        _SpriteRenderer.color = Color.gray;
+    }
+
+    private void SetVisualRed()
+    {
+        if (_SpriteRenderer == null) return;
+        _SpriteRenderer.color = Color.red;
+    }
+
+    private void PulseVisual()
+    {
+        if (_SpriteRenderer == null) return;
+        float t = Mathf.PingPong(Time.time * 2f, 1f);
+        _SpriteRenderer.color = Color.Lerp(Color.gray, Color.white, t);
+    }
+
+    private void RestoreVisual()
+    {
+        if (_SpriteRenderer == null) return;
+        if (_hasOriginalColor)
+        {
+            _SpriteRenderer.color = _originalColor;
+        }
+        else
+        {
+            _SpriteRenderer.color = Color.white;
+        }
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        Color c;
+        switch (_state)
+        {
+            case ListenerState.Patrolling: c = Color.yellow; break;
+            case ListenerState.ChasingSlow: c = new Color(1f, 0.5f, 0f); break;
+            case ListenerState.ChasingFast: c = Color.red; break;
+            case ListenerState.Returning: c = Color.gray; break;
+            default: c = Color.white; break;
+        }
+        Gizmos.color = c;
+        Gizmos.DrawLine(transform.position, _gizmoTarget);
+    }
+}

@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[System.Obsolete("ListenerAI now inherits EnemyBase directly.")]
 public abstract class EnemyAI : EnemyBase
 {
     public enum AIState { Patrolling, Investigating, ReturningToPatrol, Stunned }

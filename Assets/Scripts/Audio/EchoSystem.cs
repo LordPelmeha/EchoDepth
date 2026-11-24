@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections.Generic;
+using System.Threading;
 
 [ExecuteAlways]
 public class EchoSystem : MonoBehaviour
@@ -22,6 +23,8 @@ public class EchoSystem : MonoBehaviour
     [SerializeField] private Transform _Player;
 
     private readonly List<WaveFront> _fronts = new List<WaveFront>();
+    private int _nextWaveId;
+    public IReadOnlyList<WaveFront> GetActiveWaves() => _fronts.AsReadOnly();
 
     private readonly float[] _occluderData = new float[256];
     private int _occluderCount;
@@ -113,6 +116,9 @@ public class EchoSystem : MonoBehaviour
         {
             var sr = col.GetComponent<SpriteRenderer>();
             if (sr == null) continue;
+            // Dynamic entities (enemies) must not act as occluders: their movement
+            // would otherwise make already-highlighted objects flicker/shift.
+            if (col.GetComponent<EnemyBase>() != null) continue;
             var mat = sr.sharedMaterial;
             if (mat == null || mat.shader.name != "Echo Depth/EchoReveal") continue;
             if (dataIdx + 4 > _occluderData.Length) break;
@@ -185,7 +191,8 @@ public class EchoSystem : MonoBehaviour
             Speed = _EchoSpeed,
             Energy = 1f,
             Age = 0f,
-            MaxRadius = maxRadius
+            MaxRadius = maxRadius,
+            Id = Interlocked.Increment(ref _nextWaveId)
         };
         _fronts.Add(f);
     }
