@@ -47,6 +47,7 @@ public class ListenerAI : EnemyBase, IStunnable
         {
             _originalColor = _SpriteRenderer.color;
             _hasOriginalColor = true;
+            _SpriteRenderer.SetPropertyBlock(null);
         }
         _mpb = new MaterialPropertyBlock();
     }
@@ -270,33 +271,35 @@ public class ListenerAI : EnemyBase, IStunnable
     private void SetVisualGray()
     {
         if (_SpriteRenderer == null) return;
-        _SpriteRenderer.color = Color.gray;
+        if (_mpb == null) _mpb = new MaterialPropertyBlock();
+        _SpriteRenderer.GetPropertyBlock(_mpb);
+        _mpb.SetColor("_ContourColor", Color.gray);
+        _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
     private void SetVisualRed()
     {
         if (_SpriteRenderer == null) return;
-        _SpriteRenderer.color = Color.red;
+        if (_mpb == null) _mpb = new MaterialPropertyBlock();
+        _SpriteRenderer.GetPropertyBlock(_mpb);
+        _mpb.SetColor("_ContourColor", Color.red);
+        _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
     private void PulseVisual()
     {
         if (_SpriteRenderer == null) return;
+        if (_mpb == null) _mpb = new MaterialPropertyBlock();
+        _SpriteRenderer.GetPropertyBlock(_mpb);
         float t = Mathf.PingPong(Time.time * 2f, 1f);
-        _SpriteRenderer.color = Color.Lerp(Color.gray, Color.white, t);
+        _mpb.SetColor("_ContourColor", Color.Lerp(Color.gray, Color.white, t));
+        _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
     private void RestoreVisual()
     {
         if (_SpriteRenderer == null) return;
-        if (_hasOriginalColor)
-        {
-            _SpriteRenderer.color = _originalColor;
-        }
-        else
-        {
-            _SpriteRenderer.color = Color.white;
-        }
+        _SpriteRenderer.SetPropertyBlock(null);
     }
 
     private void OnDrawGizmosSelected()

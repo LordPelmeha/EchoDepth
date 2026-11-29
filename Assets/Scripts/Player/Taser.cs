@@ -39,6 +39,11 @@ public class Taser : MonoBehaviour
         }
         if (_beam != null)
         {
+            if (_beam.material == null)
+            {
+                var sh = Shader.Find("Sprites/Default");
+                if (sh != null) _beam.material = new Material(sh);
+            }
             _beam.enabled = false;
             _beam.startColor = _beamColor;
             _beam.endColor = _beamColor;
@@ -75,7 +80,7 @@ public class Taser : MonoBehaviour
         if (_cooldownRemaining > 0f) return;
         if (_charges <= 0) return;
 
-        Vector3 mouseScreen = Input.mousePosition;
+        Vector3 mouseScreen = transform.position;
         if (Mouse.current != null)
         {
             mouseScreen = Mouse.current.position.ReadValue();

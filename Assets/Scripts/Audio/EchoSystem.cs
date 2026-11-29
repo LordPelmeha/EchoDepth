@@ -119,6 +119,8 @@ public class EchoSystem : MonoBehaviour
             // Dynamic entities (enemies) must not act as occluders: their movement
             // would otherwise make already-highlighted objects flicker/shift.
             if (col.GetComponent<EnemyBase>() != null) continue;
+            if (col.GetComponent<ListenerAI>() != null) continue;
+            if (col.gameObject.name.IndexOf("Enemy", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
             var mat = sr.sharedMaterial;
             if (mat == null || mat.shader.name != "Echo Depth/EchoReveal") continue;
             if (dataIdx + 4 > _occluderData.Length) break;
