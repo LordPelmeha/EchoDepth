@@ -1776,8 +1776,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 66253eb380afeec45989c2d8201ae203, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovement
-  walkSpeed: 5
-  runSpeed: 8
+  _movementSettings: {fileID: 11400000, guid: f5f324e7edc5643468fb7fdba96054aa, type: 2}
 --- !u!61 &584671268
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -1922,22 +1921,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3bc7624750ba5b74d97d948516ca0176, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerSoundSystem
-  _Step:
-    Clip: {fileID: 0}
-    MaxRadius: 3
-    EchoDistance: 3
-    Volume: 0.3
-  _Run:
-    Clip: {fileID: 0}
-    MaxRadius: 4
-    EchoDistance: 4
-    Volume: 0.6
-  _Click:
-    Clip: {fileID: 0}
-    MaxRadius: 9
-    EchoDistance: 0
-    Volume: 1
-  _MinMoveThreshold: 0.0001
+  _StepProfile: {fileID: 11400000, guid: 369afa2e229a1b1438b5bbe7ec5012b6, type: 2}
+  _RunProfile: {fileID: 11400000, guid: a94385015fcd91146abf0ddc6032f019, type: 2}
+  _ClickProfile: {fileID: 11400000, guid: eb0f9c2bfd8151d47b52b0c181fec652, type: 2}
+  _loggedNullDistance: 0
 --- !u!82 &584671272
 AudioSource:
   m_ObjectHideFlags: 0
