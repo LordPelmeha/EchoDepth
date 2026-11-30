@@ -3,41 +3,45 @@ using UnityEngine.InputSystem;
 
 public class PlayerSoundSystem : MonoBehaviour
 {
-    [System.Serializable]
-    public class SoundSettings
-    {
-        [SerializeField] public AudioClip Clip;
-        [SerializeField] public float MaxRadius;
-        [SerializeField] public float EchoDistance;
-        [SerializeField] public float Volume;
-    }
-
     [Header("Sounds")]
-    [SerializeField] private SoundSettings _Step = new SoundSettings { MaxRadius = 2f, EchoDistance = 1f, Volume = 0.3f };
-    [SerializeField] private SoundSettings _Run = new SoundSettings { MaxRadius = 3.5f, EchoDistance = 0.75f, Volume = 0.6f };
-    [SerializeField] private SoundSettings _Click = new SoundSettings { MaxRadius = 9f, Volume = 1f };
+    [SerializeField] private SoundProfile _StepProfile;
+    [SerializeField] private SoundProfile _RunProfile;
+    [SerializeField] private SoundProfile _ClickProfile;
 
     [Header("Debug")]
-    [SerializeField] private float _MinMoveThreshold = 0.0001f;
+    [SerializeField] private bool _loggedNullDistance;
 
-    private Vector2 _MoveInput;
+    private ClickCooldown _click;
     private Vector3 _LastPosition;
     private float _AccumulatedDistance;
+    private bool _stepUsable;
+    private bool _runUsable;
 
     private void Awake()
     {
         _LastPosition = transform.position;
+        _click = new ClickCooldown();
+        ValidateProfile(_StepProfile, ref _stepUsable);
+        ValidateProfile(_RunProfile, ref _runUsable);
     }
 
-    private void OnMove(InputValue value)
+    private void ValidateProfile(SoundProfile profile, ref bool usable)
     {
-        _MoveInput = value.Get<Vector2>();
+        usable = profile != null && profile.Distance > 0f;
+        if (!usable && !_loggedNullDistance)
+        {
+            Debug.LogError("PlayerSoundSystem: SoundProfile не назначен или Distance <= 0 (защита от зацикливания while). Назначьте ассет профиля с Distance > 0.", this);
+            _loggedNullDistance = true;
+        }
     }
 
     private void OnEcho(InputValue value)
     {
         if (!value.isPressed) return;
-        EmitPlayerSound(_Click.Clip, _Click.MaxRadius, _Click.Volume, SoundType.Click, createEchoWave: true);
+        if (_click.TryStart(_ClickProfile.CooldownSec))
+        {
+            EmitPlayerSound(_ClickProfile, SoundType.Click);
+        }
     }
 
     private bool IsSprinting()
@@ -48,32 +52,41 @@ public class PlayerSoundSystem : MonoBehaviour
 
     private void Update()
     {
-        float moved = Vector3.Distance(transform.position, _LastPosition);
+        _click.Tick(Time.deltaTime);
+
+        float moved = Vector2.Distance(_LastPosition, transform.position);
         _LastPosition = transform.position;
 
-        if (moved > _MinMoveThreshold)
+        if (moved > 0f)
         {
-            var s = IsSprinting() ? _Run : _Step;
-            _AccumulatedDistance += moved;
-            while (_AccumulatedDistance >= s.EchoDistance)
+            bool sprinting = IsSprinting();
+            SoundProfile s = sprinting ? _RunProfile : _StepProfile;
+            bool usable = sprinting ? _runUsable : _stepUsable;
+            if (usable && s != null)
             {
-                _AccumulatedDistance -= s.EchoDistance;
-                PlayStep(s);
+                _AccumulatedDistance += moved;
+                while (_AccumulatedDistance >= s.Distance)
+                {
+                    _AccumulatedDistance -= s.Distance;
+                    PlayFootstep(s);
+                }
             }
         }
     }
 
-    private void PlayStep(SoundSettings s)
+    private void PlayFootstep(SoundProfile profile)
     {
-        EmitPlayerSound(s.Clip, s.MaxRadius, s.Volume, SoundType.Step, createEchoWave: true);
+        EmitPlayerSound(profile, SoundType.Step);
     }
 
-    private void EmitPlayerSound(AudioClip clip, float radius, float volume, SoundType type, bool createEchoWave)
+    private void EmitPlayerSound(SoundProfile profile, SoundType type)
     {
         SoundManager sm = SoundManager.Instance;
-        if (sm != null)
+        if (sm == null)
         {
-            sm.EmitSound(transform.position, radius, volume, type, gameObject, clip, volume, createEchoWave);
+            Debug.LogError("SoundManager.Instance == null", this);
+            return;
         }
+        sm.EmitSound(profile, transform.position, gameObject, type);
     }
 }

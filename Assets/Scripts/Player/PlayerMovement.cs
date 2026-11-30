@@ -3,15 +3,20 @@ using UnityEngine.InputSystem;
 
 public class PlayerMovement : MonoBehaviour
 {
-    [SerializeField] private float walkSpeed = 5f;
-    [SerializeField] private float runSpeed = 8f;
+    [SerializeField] private PlayerMovementSettings _movementSettings;
 
     private Rigidbody2D rb;
     private Vector2 moveInput;
+    private bool _settingsLoggedMissing;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        if (_movementSettings == null && !_settingsLoggedMissing)
+        {
+            Debug.LogError("PlayerMovementSettings not assigned", this);
+            _settingsLoggedMissing = true;
+        }
     }
 
     private void OnMove(InputValue value)
@@ -27,7 +32,8 @@ public class PlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
-        float speed = IsSprinting() ? runSpeed : walkSpeed;
+        if (_movementSettings == null) return;
+        float speed = IsSprinting() ? _movementSettings.RunSpeed : _movementSettings.WalkSpeed;
         rb.linearVelocity = moveInput.normalized * speed;
     }
 }

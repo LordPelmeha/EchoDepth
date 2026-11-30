@@ -17,6 +17,7 @@ public class SoundManager : MonoBehaviour
 
     private int _nextVoiceIndex;
     private bool _loggedAllBusy;
+    private bool _loggedNullClip;
 
     private void Awake()
     {
@@ -42,7 +43,17 @@ public class SoundManager : MonoBehaviour
         }
     }
 
+    public void EmitSound(SoundProfile profile, Vector3 position, GameObject source, SoundType type)
+    {
+        EmitSoundInternal(profile.Clip, position, profile.MaxRadius, profile.Volume, type, source, profile.Volume, createEchoWave: true);
+    }
+
     public void EmitSound(Vector3 position, float radius, float loudness, SoundType type, GameObject source, AudioClip clip, float volume, bool createEchoWave)
+    {
+        EmitSoundInternal(clip, position, radius, loudness, type, source, volume, createEchoWave);
+    }
+
+    private void EmitSoundInternal(AudioClip clip, Vector3 position, float radius, float loudness, SoundType type, GameObject source, float volume, bool createEchoWave)
     {
         if (clip != null && _audioSources != null && _audioSources.Count > 0)
         {
@@ -72,6 +83,11 @@ public class SoundManager : MonoBehaviour
                 voice.transform.position = position;
                 voice.PlayOneShot(clip, volume);
             }
+        }
+        else if (clip == null && !_loggedNullClip)
+        {
+            Debug.LogWarning("EmitSoundInternal: clip is null — звук не проигрывается, эхо и SoundEvent отправляются без клипа.", this);
+            _loggedNullClip = true;
         }
 
         if (createEchoWave)
