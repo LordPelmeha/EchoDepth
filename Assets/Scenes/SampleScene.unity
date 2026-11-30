@@ -1186,6 +1186,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 69d8a1862d14fb64a82be94d35a638a5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SoundManager
+  _audioSources: []
   _DrawGizmos: 1
 --- !u!4 &382551319
 Transform:
@@ -2975,7 +2976,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6bb736b9139e374b8bac120e38c71f9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EchoSystem
-  _EchoSpeed: 7
+  _echoSettings: {fileID: 11400000, guid: 890fd690b0376e1459ed8c589891e9cc, type: 2}
   _Player: {fileID: 584671265}
 --- !u!4 &1154830089
 Transform:
@@ -3569,6 +3570,7 @@ MonoBehaviour:
   _Rigidbody: {fileID: 0}
   _SpriteRenderer: {fileID: 0}
   _Collider: {fileID: 0}
+  _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
   _StuckDistanceThreshold: 0.01
   _StuckTimeThreshold: 1
   _DebugColor: {r: 1, g: 0, b: 0, a: 1}
@@ -3624,9 +3626,7 @@ MonoBehaviour:
   _patrolRadius: 4
   _minWaitTime: 2
   _maxWaitTime: 5
-  _wallMask:
-    serializedVersion: 2
-    m_Bits: 8
+  _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
   _centerOverride: {fileID: 0}
 --- !u!114 &2058096900
 MonoBehaviour:

@@ -6,6 +6,7 @@ public abstract class EnemyBase : MonoBehaviour
     [SerializeField] protected Rigidbody2D _Rigidbody;
     [SerializeField] protected SpriteRenderer _SpriteRenderer;
     [SerializeField] protected Collider2D _Collider;
+    [SerializeField] private PhysicsLayers _physicsLayers;
 
     [Header("Stuck Detection")]
     [SerializeField] private float _StuckDistanceThreshold = 0.01f;
@@ -16,6 +17,7 @@ public abstract class EnemyBase : MonoBehaviour
 
     private Vector3 _LastPosition;
     private float _StuckTimer;
+    private bool _loggedNullPhysicsLayers;
 
     private Vector3 _MoveTarget;
     private float _MoveSpeed;
@@ -61,7 +63,20 @@ public abstract class EnemyBase : MonoBehaviour
 
         Vector3 direction = toTarget.normalized;
 
-        int wallMask = LayerMask.GetMask("Walls");
+        int wallMask;
+        if (_physicsLayers == null)
+        {
+            if (!_loggedNullPhysicsLayers)
+            {
+                Debug.LogError("PhysicsLayers not assigned", this);
+                _loggedNullPhysicsLayers = true;
+            }
+            wallMask = 0;
+        }
+        else
+        {
+            wallMask = _physicsLayers.WallMask;
+        }
         RaycastHit2D hit = Physics2D.Raycast(current, direction, 1f, wallMask);
         if (hit.collider != null)
         {

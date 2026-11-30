@@ -104,10 +104,6 @@ public class Taser : MonoBehaviour
         }
         else
         {
-            if (_shotClip != null)
-            {
-                AudioSource.PlayClipAtPoint(_shotClip, transform.position, _shotVolume);
-            }
             if (_createEchoWave)
             {
                 EchoSystem echo = EchoSystem.Instance;

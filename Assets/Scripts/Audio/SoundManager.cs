@@ -6,11 +6,17 @@ public class SoundManager : MonoBehaviour
 {
     public static SoundManager Instance { get; private set; }
 
+    [Header("Audio Pool")]
+    [SerializeField] private List<AudioSource> _audioSources;
+
     [Header("Debug")]
     [SerializeField] private bool _DrawGizmos = true;
 
     private readonly List<ISoundListener> _listeners = new List<ISoundListener>();
     private static readonly Collider2D[] s_Results = new Collider2D[64];
+
+    private int _nextVoiceIndex;
+    private bool _loggedAllBusy;
 
     private void Awake()
     {
@@ -20,13 +26,52 @@ public class SoundManager : MonoBehaviour
             return;
         }
         Instance = this;
+
+        if (_audioSources == null || _audioSources.Count == 0)
+        {
+            _audioSources = new List<AudioSource>();
+            for (int i = 0; i < 8; i++)
+            {
+                GameObject go = new GameObject("Voice_" + i);
+                go.transform.SetParent(transform, false);
+                AudioSource src = go.AddComponent<AudioSource>();
+                src.spatialBlend = 1f;
+                _audioSources.Add(src);
+            }
+            Debug.LogWarning("Пул AudioSource не назначен, создан автоматически. Назначь пул в инспекторе", this);
+        }
     }
 
     public void EmitSound(Vector3 position, float radius, float loudness, SoundType type, GameObject source, AudioClip clip, float volume, bool createEchoWave)
     {
-        if (clip != null)
+        if (clip != null && _audioSources != null && _audioSources.Count > 0)
         {
-            AudioSource.PlayClipAtPoint(clip, position, volume);
+            AudioSource voice = null;
+            for (int i = 0; i < _audioSources.Count; i++)
+            {
+                if (_audioSources[i] != null && !_audioSources[i].isPlaying)
+                {
+                    voice = _audioSources[i];
+                    break;
+                }
+            }
+
+            if (voice == null)
+            {
+                voice = _audioSources[_nextVoiceIndex % _audioSources.Count];
+                _nextVoiceIndex = (_nextVoiceIndex + 1) % _audioSources.Count;
+                if (!_loggedAllBusy)
+                {
+                    Debug.LogWarning("Все голоса заняты, используется round-robin", this);
+                    _loggedAllBusy = true;
+                }
+            }
+
+            if (voice != null)
+            {
+                voice.transform.position = position;
+                voice.PlayOneShot(clip, volume);
+            }
         }
 
         if (createEchoWave)

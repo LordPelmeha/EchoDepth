@@ -94,7 +94,7 @@ SoundManager.EmitSound → EnemyHearing.OnSoundHeard (если в радиусе
 #### `EchoSystem.cs` — центральная система эхолокации
 - Singleton `Instance`.
 - `[ExecuteAlways]`, управляет глобалом `_EditMode` (1 в редакторе, 0 в игре).
-- Параметр `_EchoSpeed = 7`, ссылка `_Player`.
+- Параметр `_EchoSpeed` берётся из `EchoSettings` SO (7 по умолчанию); ссылка `_Player`.
 - Список `WaveFront` (активные фронты), `_nextWaveId`.
 - Массивы окклюдеров `_occluderData[256]`, `_occluderCount`.
 - Пул `LineRenderer` (до 96 сегментов, `RingPointCount = 64`), создаётся в `Awake` только в Play Mode.
@@ -111,8 +111,9 @@ SoundManager.EmitSound → EnemyHearing.OnSoundHeard (если в радиусе
 
 #### `SoundManager.cs`
 - Singleton `Instance`.
-- `EmitSound(position, radius, loudness, type, source, clip, volume, createEchoWave)`:
-  - Воспроизводит клип через `AudioSource.PlayClipAtPoint` (если задан).
+- `EmitSound(...)`:
+  - Воспроизводит клип через пул из 8 `AudioSource` на дочерних `Voice_*` (позиционирование события), авто-создание при пустом пуле.
+  - Если `createEchoWave` — вызывает `EchoSystem.TriggerEcho(radius)`.
   - Если `createEchoWave` — вызывает `EchoSystem.TriggerEcho(radius)`.
   - Формирует `SoundEvent`, рассылает всем `ISoundListener` в радиусе (`Physics2D.OverlapCircleNonAlloc`, буфер 64) + зарегистрированным слушателям (fallback по дистанции).
 - `RegisterListener`/`UnregisterListener`.
@@ -132,7 +133,7 @@ SoundManager.EmitSound → EnemyHearing.OnSoundHeard (если в радиусе
 - `FixedUpdate`: скорость = sprint ? runSpeed : walkSpeed; `rb.linearVelocity = moveInput.normalized * speed`.
 
 #### `PlayerSoundSystem.cs`
-- `[RequireComponent(AudioSource)]`.
+- `[RequireComponent]` снят; звук идёт через `SoundManager` (без локального `PlaySound`).
 - Настройки звуков (`SoundSettings`: Clip, MaxRadius, EchoDistance, Volume):
   - Step: MaxRadius 2, EchoDistance 1, Volume 0.3.
   - Run: MaxRadius 3.5, EchoDistance 0.75, Volume 0.6.
@@ -158,7 +159,7 @@ SoundManager.EmitSound → EnemyHearing.OnSoundHeard (если в радиусе
 #### `EnemyBase.cs`
 - Базовый абстрактный класс: ссылки `_Rigidbody`, `_SpriteRenderer`, `_Collider`.
 - Генерация спрайта-заглушки (красный квадрат 32×32), если спрайт не назначен.
-- Движение: `MoveTowards(target, speed)` устанавливает цель и скорость; в `FixedUpdate` двигает `Rigidbody2D` с обходом стен (raycast по слою "Walls", отклонение на ±45°).
+- Движение: `MoveTowards(target, speed)` ... raycast по `PhysicsLayers.WallMask` (вместо `LayerMask.GetMask("Walls")`).
 - Обнаружение застревания: если смещение < `_StuckDistanceThreshold` дольше `_StuckTimeThreshold` → `IsStuck`.
 - `ClearStuck()`.
 
@@ -190,7 +191,7 @@ SoundManager.EmitSound → EnemyHearing.OnSoundHeard (если в радиусе
 - Застревание во время преследования → `Returning`.
 
 #### `PatrolArea.cs`
-- Зона патрулирования: центр, радиус, min/max время ожидания, маска стен.
+- Зона патрулирования: центр, радиус, min/max время ожидания, маска стен через `PhysicsLayers`.
 - `PickNextPoint()`: случайная точка в круге, проверка прямой видимости (raycast), при стене — точка у стены.
 - `GetReachablePoint(target)`: срезка пути до стены.
 
@@ -289,7 +290,7 @@ SoundManager.EmitSound → EnemyHearing.OnSoundHeard (если в радиусе
 
 ## 9. Технические заметки и известные проблемы
 
-- `EnemyAI` помечен `[Obsolete]` — архитектура перешла на `ListenerAI` + `EnemyAggression`; `EnemyHearing` привязан к старой схеме и фактически не используется текущим Listener.
+- `EnemyAI`, `EnemyHearing`, `EchoInputReceiver` удалены (A6); `EchoInputReceiver` больше не существует.
 - `EchoInputReceiver` пустой — функционал перенесён в `PlayerSoundSystem` (избегает двойного триггера).
 - `Taser` при отсутствии `_beam` создаёт `LineRenderer` вручную; материал может быть null — есть fallback на `Sprites/Default`.
 - Окклюдеры собираются каждый кадр через `Object.FindObjectsOfType<Collider2D>()` — потенциальная проблема производительности на больших сценах.

@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-[RequireComponent(typeof(AudioSource))]
 public class PlayerSoundSystem : MonoBehaviour
 {
     [System.Serializable]
@@ -21,14 +20,12 @@ public class PlayerSoundSystem : MonoBehaviour
     [Header("Debug")]
     [SerializeField] private float _MinMoveThreshold = 0.0001f;
 
-    private AudioSource _AudioSource;
     private Vector2 _MoveInput;
     private Vector3 _LastPosition;
     private float _AccumulatedDistance;
 
     private void Awake()
     {
-        _AudioSource = GetComponent<AudioSource>();
         _LastPosition = transform.position;
     }
 
@@ -40,7 +37,6 @@ public class PlayerSoundSystem : MonoBehaviour
     private void OnEcho(InputValue value)
     {
         if (!value.isPressed) return;
-        PlaySound(_Click.Clip, _Click.Volume);
         EmitPlayerSound(_Click.Clip, _Click.MaxRadius, _Click.Volume, SoundType.Click, createEchoWave: true);
     }
 
@@ -69,14 +65,7 @@ public class PlayerSoundSystem : MonoBehaviour
 
     private void PlayStep(SoundSettings s)
     {
-        PlaySound(s.Clip, s.Volume);
         EmitPlayerSound(s.Clip, s.MaxRadius, s.Volume, SoundType.Step, createEchoWave: true);
-    }
-
-    private void PlaySound(AudioClip clip, float volume)
-    {
-        if (clip == null || _AudioSource == null) return;
-        _AudioSource.PlayOneShot(clip, volume);
     }
 
     private void EmitPlayerSound(AudioClip clip, float radius, float volume, SoundType type, bool createEchoWave)
