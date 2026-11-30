@@ -81,12 +81,17 @@ public class PlayerSoundSystem : MonoBehaviour
 
     private void EmitPlayerSound(SoundProfile profile, SoundType type)
     {
+        if (profile == null)
+        {
+            Debug.LogError("PlayerSoundSystem: профиль не назначен", this);
+            return;
+        }
         SoundManager sm = SoundManager.Instance;
         if (sm == null)
         {
             Debug.LogError("SoundManager.Instance == null", this);
             return;
         }
-        sm.EmitSound(profile, transform.position, gameObject, type);
+        sm.EmitSound(profile, transform.position, gameObject, type, true);
     }
 }

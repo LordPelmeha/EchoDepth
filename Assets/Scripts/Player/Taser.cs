@@ -3,30 +3,36 @@ using UnityEngine.InputSystem;
 
 public class Taser : MonoBehaviour
 {
-    [SerializeField] private float _range = 8f;
-    [SerializeField] private int _maxCharges = 3;
-    [SerializeField] private float _rechargeTime = 20f;
-    [SerializeField] private LayerMask _hitMask;
-    [SerializeField] private float _noiseRadius = 4f;
-    [SerializeField] private bool _createEchoWave = true;
-    [SerializeField] private AudioClip _shotClip;
-    [SerializeField] private float _shotVolume = 0.5f;
-    [SerializeField] private float _beamDuration = 0.15f;
+    [SerializeField] private TaserSettings _taserSettings;
+    [SerializeField] private PhysicsLayers _physicsLayers;
     [SerializeField] private Color _beamColor = Color.cyan;
 
     private int _charges;
     private float _cooldownRemaining;
     private LineRenderer _beam;
     private float _beamTimer;
+    private bool _settingsLoggedMissing;
 
     private void Awake()
     {
         _beam = GetComponentInChildren<LineRenderer>();
-        _charges = _maxCharges;
-        if (_hitMask.value == 0)
+
+        if (!_settingsLoggedMissing)
         {
-            _hitMask = LayerMask.GetMask("Walls", "Default");
+            if (_taserSettings == null || _physicsLayers == null)
+            {
+                Debug.LogError("Taser: TaserSettings или PhysicsLayers не назначены", this);
+                _settingsLoggedMissing = true;
+            }
+            else if (_taserSettings.ShotProfile == null)
+            {
+                Debug.LogError("Taser: ShotProfile не назначен", this);
+                _settingsLoggedMissing = true;
+            }
         }
+
+        _charges = _taserSettings != null ? _taserSettings.MaxCharges : 0;
+
         if (_beam == null)
         {
             GameObject beamObj = new GameObject("TaserBeam");
@@ -49,6 +55,7 @@ public class Taser : MonoBehaviour
             _beam.endColor = _beamColor;
             _beam.startWidth = 0.05f;
             _beam.endWidth = 0.05f;
+            _beamTimer = _taserSettings != null ? _taserSettings.BeamDuration : 0f;
         }
     }
 
@@ -60,7 +67,7 @@ public class Taser : MonoBehaviour
             if (_cooldownRemaining <= 0f)
             {
                 _cooldownRemaining = 0f;
-                _charges = _maxCharges;
+                _charges = _taserSettings != null ? _taserSettings.MaxCharges : 0;
             }
         }
 
@@ -80,6 +87,16 @@ public class Taser : MonoBehaviour
         if (_cooldownRemaining > 0f) return;
         if (_charges <= 0) return;
 
+        if (_taserSettings == null || _physicsLayers == null)
+        {
+            if (!_settingsLoggedMissing)
+            {
+                Debug.LogError("Taser: TaserSettings или PhysicsLayers не назначены", this);
+                _settingsLoggedMissing = true;
+            }
+            return;
+        }
+
         Vector3 mouseScreen = transform.position;
         if (Mouse.current != null)
         {
@@ -97,26 +114,34 @@ public class Taser : MonoBehaviour
         }
         dir.Normalize();
 
-        SoundManager sm = SoundManager.Instance;
-        if (sm != null)
+        if (_taserSettings.ShotProfile == null)
         {
-            sm.EmitSound(transform.position, _noiseRadius, 1f, SoundType.Taser, gameObject, _shotClip, _shotVolume, _createEchoWave);
+            if (!_settingsLoggedMissing)
+            {
+                Debug.LogError("Taser: ShotProfile не назначен", this);
+                _settingsLoggedMissing = true;
+            }
         }
         else
         {
-            if (_createEchoWave)
+            SoundManager sm = SoundManager.Instance;
+            if (sm == null)
             {
-                EchoSystem echo = EchoSystem.Instance;
-                if (echo != null)
+                if (!_settingsLoggedMissing)
                 {
-                    echo.TriggerEcho(_noiseRadius);
+                    Debug.LogError("SoundManager.Instance == null", this);
+                    _settingsLoggedMissing = true;
                 }
+            }
+            else
+            {
+                sm.EmitSound(_taserSettings.ShotProfile, transform.position, gameObject, SoundType.Taser, _taserSettings.CreateEchoWave);
             }
         }
 
-        Vector3 endPoint = transform.position + (Vector3)(dir * _range);
+        Vector3 endPoint = transform.position + (Vector3)(dir * _taserSettings.Range);
 
-        RaycastHit2D[] hits = Physics2D.RaycastAll(transform.position, dir, _range, _hitMask);
+        RaycastHit2D[] hits = Physics2D.RaycastAll(transform.position, dir, _taserSettings.Range, _physicsLayers.ShotHitMask);
         RaycastHit2D chosen = default;
         bool found = false;
         float bestDist = float.MaxValue;
@@ -153,14 +178,14 @@ public class Taser : MonoBehaviour
             _beam.positionCount = 2;
             _beam.SetPosition(0, transform.position);
             _beam.SetPosition(1, endPoint);
-            _beamTimer = _beamDuration;
+            _beamTimer = _taserSettings.BeamDuration;
         }
 
         _charges--;
         if (_charges <= 0)
         {
             _charges = 0;
-            _cooldownRemaining = _rechargeTime;
+            _cooldownRemaining = _taserSettings.RechargeTime;
         }
     }
 }

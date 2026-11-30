@@ -152,7 +152,6 @@ public class ListenerAI : EnemyBase, IStunnable
             _stunTimer = _stunRestDuration;
             _hasPostStunTarget = false;
             SetVisualGray();
-            Debug.Log("[Taser] Stun extended");
             return;
         }
 

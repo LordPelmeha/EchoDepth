@@ -115,8 +115,8 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 
 #### `SoundManager.cs`
 - Singleton `Instance`.
-- `EmitSound(SoundProfile profile, Vector3 position, GameObject source, SoundType type)` — новая перегрузка: проигрывает `profile.Clip` с радиусом `profile.MaxRadius` и громкостью `profile.Volume`, всегда создаёт эхо-волну и рассылает `SoundEvent`.
-- Старая сигнатура `EmitSound(position, radius, loudness, type, source, clip, volume, createEchoWave)` оставлена для `Taser` (миграция в K3); оба пути ведут через внутренний `EmitSoundInternal`.
+- `EmitSound(SoundProfile profile, Vector3 position, GameObject source, SoundType type, bool createEchoWave)` — единственная перегрузка: проигрывает `profile.Clip` с радиусом `profile.MaxRadius` и громкостью `profile.Volume`, при `createEchoWave` создаёт эхо-волну и рассылает `SoundEvent` (Loudness = `profile.Volume`).
+- Старые сигнатуры (4-арг профиль и 8-арг legacy) удалены после миграции `Taser` и `PlayerSoundSystem`; все пути ведут через внутренний `EmitSoundInternal`.
 - `EmitSoundInternal`: `PlayOneShot` пропускается только при `clip == null`; `EchoSystem.TriggerEcho(radius)` и рассылка `SoundEvent` выполняются всегда; предупреждение о пустом `clip` логируется один раз.
 - `RegisterListener`/`UnregisterListener`.
 - Буфер `s_Results[64]`.
@@ -143,11 +143,10 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - `EmitPlayerSound(profile, type)`: `SoundManager.Instance == null` → `Debug.LogError` и `return`.
 
 #### `Taser.cs`
-- Заряды: `_maxCharges=3`, перезарядка `_rechargeTime=20` сек при расходе всех.
-- `_range=8`, `_noiseRadius=4`, `_createEchoWave=true`.
-- Выстрел по `OnAttack` (ЛКМ/атака): луч `Physics2D.RaycastAll` по `_hitMask`, ближайший коллайдер; если реализует `IStunnable` — вызывает `Stun(sourcePosition)`.
-- При выстреле эмитит звук `SoundType.Taser` (радиус шума 4).
-- Визуальный луч: `LineRenderer` на 2 точки, включается на `_beamDuration=0.15` сек.
+- Параметры берутся из `TaserSettings` SO (`_taserSettings`, назначается в инспекторе): `_maxCharges=3`, перезарядка `_rechargeTime=20` сек при расходе всех, `_range=8`, `_noiseRadius=4`, `_createEchoWave=true`, `_beamDuration=0.15`. Маска лучa — `PhysicsLayers.ShotHitMask` (`_physicsLayers`, Walls + Default), вместо `LayerMask.GetMask("Walls", "Default")`.
+- Звук выстрела через `_taserSettings.ShotProfile` (`SoundProfile`, ссылка на ассет профиля) и 5-арг `SoundManager.EmitSound(profile, position, source, SoundType.Taser, createEchoWave)`; громкость = `ShotProfile.Volume` (0.5). При null-настройках/профиле — `Debug.LogError` один раз, выстрел продолжается без звука.
+- Выстрел по `OnAttack` (ЛКМ/атака): луч `Physics2D.RaycastAll` по `_physicsLayers.ShotHitMask`, ближайший коллайдер; если реализует `IStunnable` — вызывает `Stun(sourcePosition)`.
+- Визуальный луч: `LineRenderer` на 2 точки, включается на `_beamDuration`.
 - ЛКМ-позиция берётся из `Mouse.current` (Input System), fallback — позиция игрока.
 
 ### 4.3. Враги (`Assets/Scripts/Enemy/`)
@@ -262,7 +261,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - [x] SoundManager с рассылкой SoundEvent слушателям.
 - [x] Базовый враг «Слухач»: патрулирование по зоне, реакция на эхо-волны, агрессия, преследование slow/fast, возврат.
 - [x] Оглушение тазером (фазы Rest/Awakening/Recovery, визуал, пост-оглушение).
-- [x] Тазер: заряды, перезарядка, луч, шум.
+- [x] Тазер: заряды, перезарядка, луч, шум; параметры перенесены в `TaserSettings` SO (K3).
 - [x] Патрульная зона (PatrolArea) со случайными точками и проверкой стен.
 
 Не реализовано (по GDD/roadmap):
@@ -291,8 +290,8 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - Окклюдеры собираются каждый кадр через `Object.FindObjectsOfType<Collider2D>()` (до A5) — потенциальная проблема производительности на больших сценах.
 - Шейдер получает 16 самых новых фронтов (по `Id`) через `SelectForShader`; остальные живут в списке, но не передаются.
 - Пул LineRenderer — до `MaxRingSegments` (по умолчанию 96) сегментов, `RingPointCount` (по умолчанию 64) точек.
-- Рабочая копия: изменения A1–A2–A6–K1–K2 применены (K2: профили звуков, movement SO, кулдаун щелчка); ассеты `EchoSettings`/`PhysicsLayers` созданы и назначены (ожидает проверки).
-- Известные хвосты: `GetMask` в `Taser` и `_wallMask` в `EnemyAggression` ещё не переведены на SO (K3, K4).
+- Рабочая копия: изменения A1–A2–A6–K1–K2–K3 применены (K3: параметры тазера в `TaserSettings` SO, убран `LayerMask.GetMask` из `Taser`, шум выстрела через `ShotProfile` + 5-арг `SoundManager.EmitSound`; старые 4- и 8-арг перегрузки `SoundManager` удалены). Ассеты `EchoSettings`/`PhysicsLayers`/`TaserSettings` созданы и назначены (ожидает проверки).
+- Известные хвосты: `_wallMask` в `EnemyAggression` ещё не переведен на SO (K4).
 - Ветка `enemy` содержит коммиты `base enemy` и `emproved enemy and added taser` поверх `main`.
 
 ---
@@ -307,6 +306,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 | `Assets/Scripts/Audio/SoundManager.cs` | Рассылка звуков |
 | `Assets/Scripts/Audio/ClickCooldown.cs` | Кудаун щелчка (чистый класс, без Unity) |
 | `Assets/Scripts/Config/SoundProfile.cs` | Профиль звука (SO) |
+| `Assets/Scripts/Config/TaserSettings.cs` | Настройки тазера (SO: заряды, перезарядка, дистанция, шум, луч, профиль выстрела) |
 | `Assets/Scripts/Config/PlayerMovementSettings.cs` | Скорости движения игрока (SO) |
 | `Assets/Scripts/Player/PlayerSoundSystem.cs` | Звук игрока |
 | `Assets/Scripts/Player/Taser.cs` | Тазер |
