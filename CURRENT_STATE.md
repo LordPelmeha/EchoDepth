@@ -115,10 +115,9 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 
 #### `SoundManager.cs`
 - Singleton `Instance`.
-- `EmitSound(...)`:
-  - Воспроизводит клип через пул из 8 `AudioSource` на дочерних `Voice_*` (позиционирование события), авто-создание при пустом пуле.
-  - Если `createEchoWave` — вызывает `EchoSystem.TriggerEcho(radius)`.
-  - Формирует `SoundEvent`, рассылает всем `ISoundListener` в радиусе (`Physics2D.OverlapCircleNonAlloc`, буфер 64) + зарегистрированным слушателям (fallback по дистанции).
+- `EmitSound(SoundProfile profile, Vector3 position, GameObject source, SoundType type)` — новая перегрузка: проигрывает `profile.Clip` с радиусом `profile.MaxRadius` и громкостью `profile.Volume`, всегда создаёт эхо-волну и рассылает `SoundEvent`.
+- Старая сигнатура `EmitSound(position, radius, loudness, type, source, clip, volume, createEchoWave)` оставлена для `Taser` (миграция в K3); оба пути ведут через внутренний `EmitSoundInternal`.
+- `EmitSoundInternal`: `PlayOneShot` пропускается только при `clip == null`; `EchoSystem.TriggerEcho(radius)` и рассылка `SoundEvent` выполняются всегда; предупреждение о пустом `clip` логируется один раз.
 - `RegisterListener`/`UnregisterListener`.
 - Буфер `s_Results[64]`.
 
@@ -130,18 +129,18 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 ### 4.2. Игрок (`Assets/Scripts/Player/`)
 
 #### `PlayerMovement.cs`
-- `Rigidbody2D`, `walkSpeed=5`, `runSpeed=8`.
+- `Rigidbody2D`; скорость из `PlayerMovementSettings` SO (`WalkSpeed`/`RunSpeed`, кодовые дефолты 5/8); при неназначенном ассете — `Debug.LogError` в `Awake` один раз, `FixedUpdate` возвращается без логирования.
 - Input System: `OnMove(InputValue)`.
 - `IsSprinting()` читает действие "Sprint".
-- `FixedUpdate`: скорость = sprint ? runSpeed : walkSpeed; `rb.linearVelocity = moveInput.normalized * speed`.
+- `FixedUpdate`: скорость = sprint ? `_movementSettings.RunSpeed` : `_movementSettings.WalkSpeed`; `rb.linearVelocity = moveInput.normalized * speed`.
 
 #### `PlayerSoundSystem.cs`
-- `[RequireComponent]` снят; звук идёт через `SoundManager` (без локального `PlaySound`).
-- Настройки звуков (`SoundSettings`: Clip, MaxRadius, EchoDistance, Volume) — значения из инспектора сцены/префаба (кодовые дефолты: Step 2/1/0.3, Run 3.5/0.75/0.6, Click 9/1).
-- `OnMove`, `OnEcho` (Input System callbacks).
-- `Update`: отслеживает пройденную дистанцию, при превышении `EchoDistance` эмитит звук (с эхо-волной) через `SoundManager`.
-- `OnEcho`: эмитит клик (createEchoWave=true) через `SoundManager`.
-- Локального `PlaySound`/`PlayOneShot` больше нет.
+- Звук через `SoundManager` без локального `PlaySound`/`PlayOneShot`.
+- Три профиля `SoundProfile` (SO): `_StepProfile`, `_RunProfile`, `_ClickProfile` (назначаются через ассеты; значения по таблице инспектора: шаг MaxRadius/Distance/Volume 3/3/0.3, бег 4/4/0.6, клик MaxRadius/Volume 9/1, кулдаун 3 с).
+- `Awake`: `_LastPosition = transform.position`, `_click = new ClickCooldown()`, валидация `Distance > 0` у `_StepProfile`/`_RunProfile` (ошибка один раз, невалидный профиль не используется — защита от зацикливания `while`).
+- `Update`: `_click.Tick(dt)`; `moved` фиксируется до присваивания `_LastPosition`; шаги по `Distance` текущего профиля (спринт → `_RunProfile.Distance`, иначе `_StepProfile.Distance`) через `PlayFootstep`.
+- `OnEcho`: клик звучит и создаёт эхо-волну только если `_click.TryStart(_ClickProfile.CooldownSec)` — при кулдауне ничего не звучит и волны нет.
+- `EmitPlayerSound(profile, type)`: `SoundManager.Instance == null` → `Debug.LogError` и `return`.
 
 #### `Taser.cs`
 - Заряды: `_maxCharges=3`, перезарядка `_rechargeTime=20` сек при расходе всех.
@@ -258,7 +257,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - [x] Многоволновая эхолокация (до 16 фронтов), затухание по энергии.
 - [x] Подсветка внутри объектов (не контуры) через шейдер.
 - [x] Окклюзия объектами (AABB).
-- [~] Звук игрока: шаги, бег, щелчок (клипы null — заглушки; радиусы/интервалы/громкость из инспектора).
+- [x] Звук игрока: профили `SoundProfile` (шаг/бег/клик), шаги по `Distance` профиля, кулдаун щелчка 3 с через `ClickCooldown` (клипы по-прежнему null — заглушки).
 - [x] Каждый звук порождает эхо-фронт с соответствующим MaxRadius.
 - [x] SoundManager с рассылкой SoundEvent слушателям.
 - [x] Базовый враг «Слухач»: патрулирование по зоне, реакция на эхо-волны, агрессия, преследование slow/fast, возврат.
@@ -279,7 +278,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - [ ] FMOD/аудио-движок (сейчас AudioClip).
 - [ ] Анимации Слухача.
 - [ ] Разделение шум/видимость (NoiseRadius vs VisibilityRadius).
-- [ ] Кулдаун щелчка 3 с.
+- [x] Кулдаун щелчка 3 с (ClickCooldown).
 - [ ] Неиспользуемая цель после стана (`_postStunTarget`).
 - [ ] Главное меню.
 
@@ -292,7 +291,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - Окклюдеры собираются каждый кадр через `Object.FindObjectsOfType<Collider2D>()` (до A5) — потенциальная проблема производительности на больших сценах.
 - Шейдер получает 16 самых новых фронтов (по `Id`) через `SelectForShader`; остальные живут в списке, но не передаются.
 - Пул LineRenderer — до `MaxRingSegments` (по умолчанию 96) сегментов, `RingPointCount` (по умолчанию 64) точек.
-- Рабочая копия: изменения A1–A2–A6–K1 применены; ассеты `EchoSettings`/`PhysicsLayers` созданы и назначены (ожидает проверки).
+- Рабочая копия: изменения A1–A2–A6–K1–K2 применены (K2: профили звуков, movement SO, кулдаун щелчка); ассеты `EchoSettings`/`PhysicsLayers` созданы и назначены (ожидает проверки).
 - Известные хвосты: `GetMask` в `Taser` и `_wallMask` в `EnemyAggression` ещё не переведены на SO (K3, K4).
 - Ветка `enemy` содержит коммиты `base enemy` и `emproved enemy and added taser` поверх `main`.
 
@@ -306,6 +305,9 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 | `Assets/Scripts/Config/PhysicsLayers.cs` | SO масок слоёв |
 | `Assets/Scripts/Audio/EchoSystem.cs` | Центр эхолокации |
 | `Assets/Scripts/Audio/SoundManager.cs` | Рассылка звуков |
+| `Assets/Scripts/Audio/ClickCooldown.cs` | Кудаун щелчка (чистый класс, без Unity) |
+| `Assets/Scripts/Config/SoundProfile.cs` | Профиль звука (SO) |
+| `Assets/Scripts/Config/PlayerMovementSettings.cs` | Скорости движения игрока (SO) |
 | `Assets/Scripts/Player/PlayerSoundSystem.cs` | Звук игрока |
 | `Assets/Scripts/Player/Taser.cs` | Тазер |
 | `Assets/Scripts/Enemy/ListenerAI.cs` | AI Слухача |
