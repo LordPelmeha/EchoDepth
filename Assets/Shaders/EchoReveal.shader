@@ -17,7 +17,7 @@ Shader "Echo Depth/EchoReveal"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma target 2.0
+            #pragma target 3.0
             #pragma require 2d
 
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
@@ -35,6 +35,7 @@ Shader "Echo Depth/EchoReveal"
                 float _WaveCenters[32];
                 float _WaveRadii[16];
                 float _WaveEnergies[16];
+                float4 _WaveColors[16];
                 float _OccluderCount;
                 float _OccluderData[256];
                 float _EditMode;
@@ -76,6 +77,7 @@ Shader "Echo Depth/EchoReveal"
 
                 float2 worldPosXY = input.worldPos.xy;
                 half brightness = 0;
+                float4 bestColor = float4(0,0,0,0);
 
                 int waveCount = _WaveCount;
                 if (waveCount < 0) waveCount = 0;
@@ -142,13 +144,18 @@ Shader "Echo Depth/EchoReveal"
                     if (!occluded && b > brightness)
                     {
                         brightness = b;
+                        bestColor = _WaveColors[wi];
                     }
                 }
 
                 if (brightness <= 0)
                     discard;
 
-                half3 color = _ContourColor.rgb * brightness * tex.rgb;
+                half3 color;
+                if (bestColor.a > 0.5)
+                    color = bestColor.rgb * brightness * tex.rgb;
+                else
+                    color = _ContourColor.rgb * brightness * tex.rgb;
 
                 return half4(color, tex.a);
             }

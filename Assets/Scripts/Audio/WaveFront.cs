@@ -9,4 +9,8 @@ public class WaveFront
     public float Energy;
     public float Age;
     public float MaxRadius;
+    public GameObject Owner;
+    public float Power;
+    public Color Color;
+    public bool IsPlayerWave;
 }

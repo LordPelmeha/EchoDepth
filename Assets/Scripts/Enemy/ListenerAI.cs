@@ -6,6 +6,7 @@ public class ListenerAI : EnemyBase, IStunnable
 
     [Header("References")]
     [SerializeField] private ListenerSettings _listenerSettings;
+    [SerializeField] private ListenerEchoSettings _listenerEchoSettings;
     [SerializeField] private PatrolArea _patrolArea;
     [SerializeField] private EnemyAggression _aggression;
 
@@ -29,6 +30,11 @@ public class ListenerAI : EnemyBase, IStunnable
 
     private bool _loggedNullListenerSettings;
 
+    private ListenerState _lastEchoState = ListenerState.Patrolling;
+    private Vector3 _echoLastPosition;
+    private float _echoAccumulatedDistance;
+    private bool _loggedNullListenerEchoSettings;
+
     protected override EnemyBaseSettings Settings => _listenerSettings;
 
     protected override void Awake()
@@ -43,6 +49,8 @@ public class ListenerAI : EnemyBase, IStunnable
             _SpriteRenderer.SetPropertyBlock(null);
         }
         _mpb = new MaterialPropertyBlock();
+        _echoLastPosition = transform.position;
+        _lastEchoState = _state;
     }
 
     protected override void Update()
@@ -110,6 +118,8 @@ public class ListenerAI : EnemyBase, IStunnable
                 }
             }
 
+            _echoLastPosition = transform.position;
+            _echoAccumulatedDistance = 0f;
             return;
         }
 
@@ -125,6 +135,8 @@ public class ListenerAI : EnemyBase, IStunnable
             _state = ListenerState.Returning;
             ClearStuck();
         }
+
+        UpdateEchoEmission();
 
         float speedMult = _postStun ? _listenerSettings.PostStunSpeedMultiplier : 1f;
 
@@ -170,6 +182,8 @@ public class ListenerAI : EnemyBase, IStunnable
             _stunTimer = _listenerSettings.StunRestDuration;
             _hasPostStunTarget = false;
             SetVisualGray();
+            _echoAccumulatedDistance = 0f;
+            _echoLastPosition = transform.position;
             return;
         }
 
@@ -184,6 +198,8 @@ public class ListenerAI : EnemyBase, IStunnable
 
         ClearStuck();
         SetVisualGray();
+        _echoAccumulatedDistance = 0f;
+        _echoLastPosition = transform.position;
     }
 
     private void EndStun(float interest, float slowThreshold)
@@ -317,6 +333,53 @@ public class ListenerAI : EnemyBase, IStunnable
     {
         if (_SpriteRenderer == null) return;
         _SpriteRenderer.SetPropertyBlock(null);
+    }
+
+    private void UpdateEchoEmission()
+    {
+        if (_listenerEchoSettings == null)
+        {
+            if (!_loggedNullListenerEchoSettings)
+            {
+                Debug.LogError("ListenerEchoSettings not assigned", this);
+                _loggedNullListenerEchoSettings = true;
+            }
+            return;
+        }
+
+        if (_lastEchoState != _state)
+        {
+            _lastEchoState = _state;
+            _echoAccumulatedDistance = 0f;
+            _echoLastPosition = transform.position;
+        }
+
+        if (_stunPhase != StunPhase.None)
+        {
+            _echoLastPosition = transform.position;
+            _echoAccumulatedDistance = 0f;
+            return;
+        }
+
+        float moved = Vector2.Distance(_echoLastPosition, transform.position);
+        _echoLastPosition = transform.position;
+
+        var p = ListenerEchoWaveParamSelector.Get(_state, _listenerEchoSettings);
+        if (moved <= 0f || !p.Emit || p.StepDistance <= 0f) return;
+
+        _echoAccumulatedDistance += moved;
+        while (_echoAccumulatedDistance >= p.StepDistance)
+        {
+            _echoAccumulatedDistance -= p.StepDistance;
+            EmitListenerEcho(p.MaxRadius, p.Power);
+        }
+    }
+
+    private void EmitListenerEcho(float maxRadius, float power)
+    {
+        var echo = EchoSystem.Instance;
+        if (echo == null) return;
+        echo.TriggerEcho(transform.position, maxRadius, gameObject, power, new Color(1f, 0f, 0f, 1f));
     }
 
     private void OnDrawGizmosSelected()

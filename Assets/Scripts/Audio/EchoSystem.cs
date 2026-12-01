@@ -35,6 +35,7 @@ public class EchoSystem : MonoBehaviour
     private readonly float[] _waveCenters = new float[32];
     private readonly float[] _waveRadii = new float[16];
     private readonly float[] _waveEnergies = new float[16];
+    private readonly Vector4[] _waveColors = new Vector4[16];
 
     private Vector3[] _ringPoints;
 
@@ -124,7 +125,7 @@ public class EchoSystem : MonoBehaviour
             f.Age += dt;
             f.Radius += _echoSettings.EchoSpeed * dt;
             float lifeTime = f.MaxRadius / _echoSettings.EchoSpeed;
-            f.Energy = Mathf.Clamp01(1f - f.Age / lifeTime);
+            f.Energy = Mathf.Clamp01((1f - f.Age / lifeTime) * f.Power);
 
             if (f.Energy <= 0f)
             {
@@ -168,7 +169,7 @@ public class EchoSystem : MonoBehaviour
                 }
                 lr.SetPositions(_ringPoints);
                 float e = Mathf.Clamp01(f.Energy);
-                Color col = Color.white;
+                Color col = f.Color.a > 0.5f ? f.Color : Color.white;
                 col.a = e;
                 lr.startColor = col;
                 lr.endColor = col;
@@ -191,11 +192,17 @@ public class EchoSystem : MonoBehaviour
             _waveCenters[i * 2 + 1] = _selectedForShader[i].Origin.y;
             _waveRadii[i] = _selectedForShader[i].Radius;
             _waveEnergies[i] = _selectedForShader[i].Energy;
+            _waveColors[i] = _selectedForShader[i].Color;
+        }
+        for (int i = count; i < 16; i++)
+        {
+            _waveColors[i] = Vector4.zero;
         }
         Shader.SetGlobalInt("_WaveCount", count);
         Shader.SetGlobalFloatArray("_WaveCenters", _waveCenters);
         Shader.SetGlobalFloatArray("_WaveRadii", _waveRadii);
         Shader.SetGlobalFloatArray("_WaveEnergies", _waveEnergies);
+        Shader.SetGlobalVectorArray("_WaveColors", _waveColors);
         Shader.SetGlobalFloat("_OccluderCount", _occluderCount);
         Shader.SetGlobalFloatArray("_OccluderData", _occluderData);
     }
@@ -203,26 +210,32 @@ public class EchoSystem : MonoBehaviour
     public static int SelectForShader(IReadOnlyList<WaveFront> src, WaveFront[] dst)
     {
         if (src == null || dst == null || dst.Length == 0) return 0;
-        int count = src.Count;
         int k = dst.Length;
-        if (count <= k)
+        int playerCap = Mathf.Min(8, k);
+        int enemyCap = Mathf.Min(8, k - playerCap);
+        if (enemyCap < 0) enemyCap = 0;
+
+        // Gather newest player waves and newest enemy waves separately.
+        var playerWaves = new List<WaveFront>();
+        var enemyWaves = new List<WaveFront>();
+        for (int i = 0; i < src.Count; i++)
         {
-            for (int i = 0; i < count; i++) dst[i] = src[i];
-            return count;
+            var w = src[i];
+            if (w == null) continue;
+            if (w.IsPlayerWave) playerWaves.Add(w);
+            else enemyWaves.Add(w);
         }
 
-        for (int i = 0; i < k; i++) dst[i] = src[i];
-        for (int j = k; j < count; j++)
-        {
-            int minIdx = 0;
-            for (int m = 1; m < k; m++)
-            {
-                if (dst[m].Id < dst[minIdx].Id) minIdx = m;
-            }
-            if (src[j].Id > dst[minIdx].Id) dst[minIdx] = src[j];
-        }
+        // Select up to cap newest by Id for each group.
+        var selPlayer = SelectNewest(playerWaves, playerCap);
+        var selEnemy = SelectNewest(enemyWaves, enemyCap);
 
-        for (int i = 1; i < k; i++)
+        int idx = 0;
+        for (int i = 0; i < selPlayer.Count && idx < k; i++) dst[idx++] = selPlayer[i];
+        for (int i = 0; i < selEnemy.Count && idx < k; i++) dst[idx++] = selEnemy[i];
+
+        // Sort combined by Id ascending for stable output.
+        for (int i = 1; i < idx; i++)
         {
             WaveFront key = dst[i];
             int j = i - 1;
@@ -234,23 +247,54 @@ public class EchoSystem : MonoBehaviour
             dst[j + 1] = key;
         }
 
-        return k;
+        return idx;
     }
 
-    public void TriggerEcho(float maxRadius)
+    private static List<WaveFront> SelectNewest(List<WaveFront> src, int cap)
+    {
+        var result = new List<WaveFront>();
+        if (cap <= 0 || src.Count == 0) return result;
+
+        // Simple selection of newest by Id.
+        for (int i = 0; i < src.Count; i++)
+        {
+            result.Add(src[i]);
+            // keep size <= cap by removing oldest
+            if (result.Count > cap)
+            {
+                int minIdx = 0;
+                for (int m = 1; m < result.Count; m++)
+                {
+                    if (result[m].Id < result[minIdx].Id) minIdx = m;
+                }
+                result.RemoveAt(minIdx);
+            }
+        }
+        return result;
+    }
+
+    public void TriggerEcho(Vector2 origin, float maxRadius, GameObject owner, float power, Color color)
     {
         if (_echoSettings == null || !enabled) return;
-        if (_Player == null) return;
         WaveFront f = new WaveFront
         {
-            Origin = _Player.position,
+            Origin = origin,
             Radius = 0f,
             Speed = _echoSettings.EchoSpeed,
-            Energy = 1f,
+            Energy = Mathf.Clamp01(power),
             Age = 0f,
             MaxRadius = maxRadius,
-            Id = Interlocked.Increment(ref _nextWaveId)
+            Id = Interlocked.Increment(ref _nextWaveId),
+            Owner = owner,
+            Power = Mathf.Clamp01(power),
+            Color = color,
+            IsPlayerWave = (owner != null && _Player != null && owner == _Player.gameObject)
         };
         _fronts.Add(f);
+    }
+
+    public static bool IsPlayerWave(WaveFront wave)
+    {
+        return wave != null && wave.IsPlayerWave;
     }
 }

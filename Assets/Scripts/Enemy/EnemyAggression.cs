@@ -48,6 +48,7 @@ public class EnemyAggression : MonoBehaviour
         var waves = echo.GetActiveWaves();
         foreach (var wave in waves)
         {
+            if (!wave.IsPlayerWave) continue;
             if (_countedWaves.Contains(wave.Id)) continue;
 
             Vector2 pos = transform.position;

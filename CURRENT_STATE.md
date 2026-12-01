@@ -111,7 +111,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - Публичный `GetActiveWaves()`.
 
 #### `WaveFront.cs`
-Структура фронта: `Id`, `Origin` (Vector2), `Radius`, `Speed`, `Energy`, `Age`, `MaxRadius`. (Удалены `InitialSpeed`, `InitialEnergy`, `Generation`, отражения.)
+Структура фронта: `Id`, `Origin` (Vector2), `Radius`, `Speed`, `Energy`, `Age`, `MaxRadius`, `Owner`, `Power`, `Color`, `IsPlayerWave`.
 
 #### `SoundManager.cs`
 - Singleton `Instance`.
@@ -281,6 +281,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - [ ] Анимации Слухача.
 - [ ] Разделение шум/видимость (NoiseRadius vs VisibilityRadius).
 - [x] Кулдаун щелчка 3 с (ClickCooldown).
+- [x] Эхо-волны Слухача: испускание по пройденной дистанции (ListenerEchoSettings SO), красный цвет, фильтрация в EnemyAggression, 8+8 выбор в шейдере.
 - [ ] Неиспользуемая цель после стана (`_postStunTarget`).
 - [ ] Главное меню.
 

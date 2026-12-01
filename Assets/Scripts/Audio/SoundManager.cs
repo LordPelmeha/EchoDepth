@@ -90,7 +90,7 @@ public class SoundManager : MonoBehaviour
             EchoSystem echo = EchoSystem.Instance;
             if (echo != null)
             {
-                echo.TriggerEcho(radius);
+                echo.TriggerEcho((Vector2)position, radius, source, 1f, new Color(0f, 0f, 0f, 0f));
             }
         }
 

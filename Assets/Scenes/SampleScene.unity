@@ -3549,17 +3549,9 @@ MonoBehaviour:
   _SpriteRenderer: {fileID: 0}
   _Collider: {fileID: 0}
   _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
-  _StuckDistanceThreshold: 0.01
-  _StuckTimeThreshold: 1
   _DebugColor: {r: 1, g: 0, b: 0, a: 1}
-  _patrolSpeed: 1.5
-  _slowChaseSpeed: 2.5
-  _fastChaseSpeed: 4.5
-  _stunRestDuration: 10
-  _stunAwakeningDuration: 3
-  _stunRecoveryDuration: 5
-  _postStunDuration: 30
-  _postStunSpeedMultiplier: 1.3
+  _listenerSettings: {fileID: 11400000, guid: 92c038657b5dc4349b42a98ff457db2e, type: 2}
+  _listenerEchoSettings: {fileID: 11400000, guid: f26247971a2e10942b0fc84b389c66fd, type: 2}
   _patrolArea: {fileID: 2058096899}
   _aggression: {fileID: 2058096900}
 --- !u!50 &2058096898
@@ -3602,8 +3594,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PatrolArea
   _patrolRadius: 4
-  _minWaitTime: 2
-  _maxWaitTime: 5
   _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
   _centerOverride: {fileID: 0}
 --- !u!114 &2058096900
@@ -3618,14 +3608,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68ffcaf1d62f66346a50848b1da47c3d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAggression
-  _decayRate: 0.4
-  _slowChaseThreshold: 1
-  _fastChaseThreshold: 3
-  _interestMax: 4.5
-  _blockByWalls: 1
-  _wallMask:
-    serializedVersion: 2
-    m_Bits: 8
+  _aggressionSettings: {fileID: 11400000, guid: bffdf65340f4aa64b95d26e689d3dc88, type: 2}
+  _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

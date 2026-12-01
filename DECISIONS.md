@@ -10,6 +10,18 @@
 - **Что:** Поля `AggressiveMultiplier` (0.7), `ArrivalDistance` (0.2), `PostStunTargetUpdateDistance` (0.5), `MoveRayLength` (1), `AvoidanceAngle` (45) перенесены в SO как есть из кода. Значения подтверждены инспектором для полей, которые там существовали (`DecayRate`, `SlowThreshold`, `FastThreshold`, `InterestMax`, `BlockByWalls`, `PatrolSpeed`, `SlowChaseSpeed`, `FastChaseSpeed`, `StunRestDuration`, `StunAwakeningDuration`, `StunRecoveryDuration`, `PostStunDuration`, `PostStunSpeedMultiplier`, `StuckDistance`, `StuckTime`, `WaitTimeMin`, `WaitTimeMax`); для перечисленных выше — кодовые, лид заполнит ассеты этими значениями.
 - **Почему:** K4 требует убрать числовые литералы; значения взяты из кода (совпадают с фактическим поведением). Лид может скорректировать в ассетах.
 
+## 2026-12-01 — Listener echo waves: only Listener emits (EchoLocator untouched)
+- **Что:** Эхо-волны врага испускает только Слухач (ListenerAI) по пройденной дистанции; Эхолокатор не трогаем.
+- **Почему:** задача спринта ограничена Слухачом; другие враги — отдельные задачи.
+
+## 2026-12-01 — Listener echo waves: red color (deviation from b/w style)
+- **Что:** Волны Слухача красные (альфа 1), игроковские волны сохраняют цвет материала (альфа-сентинел 0).
+- **Почему:** визуальное различение владельца волны; отклонение от ч/б стиля зафиксировано.
+
+## 2026-12-01 — Listener echo waves: emission by distance
+- **Что:** Волна испускается каждые StepDistance единиц пути, пока Слухач движется; значения по состояниям (Patrolling 2/4/0.5, ChasingSlow 1.5/5/0.7, ChasingFast 1/6/1.0, Returning 2/4/0.5). Скорость распространения — глобальная из EchoSettings.
+- **Почему:** предсказуемая эмиссия, единый визуальный ритм.
+
 ## 2026-11-29 — K4: _patrolRadius кодовый дефолт выровнен до 4
 
 - **Что:** `PatrolArea._patrolRadius` кодовый дефолт изменён с 5 на 4 (совпадает с инспектором SampleScene).
