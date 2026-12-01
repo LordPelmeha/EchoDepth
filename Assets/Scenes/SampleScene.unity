@@ -2034,17 +2034,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f06b1adc6314b00bca45abd12972376, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Taser
-  _range: 8
-  _maxCharges: 3
-  _rechargeTime: 20
-  _hitMask:
-    serializedVersion: 2
-    m_Bits: 9
-  _noiseRadius: 4
-  _createEchoWave: 1
-  _shotClip: {fileID: 0}
-  _shotVolume: 0.5
-  _beamDuration: 0.15
+  _taserSettings: {fileID: 11400000, guid: 3b8d98f088a967b45a85efceff96ad40, type: 2}
+  _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
   _beamColor: {r: 0, g: 1, b: 1, a: 1}
 --- !u!1 &592100252
 GameObject:

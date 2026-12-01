@@ -8,22 +8,21 @@ public abstract class EnemyBase : MonoBehaviour
     [SerializeField] protected Collider2D _Collider;
     [SerializeField] private PhysicsLayers _physicsLayers;
 
-    [Header("Stuck Detection")]
-    [SerializeField] private float _StuckDistanceThreshold = 0.01f;
-    [SerializeField] private float _StuckTimeThreshold = 1f;
-
     [Header("Debug Visual")]
     [SerializeField] private Color _DebugColor = Color.red;
 
     private Vector3 _LastPosition;
     private float _StuckTimer;
     private bool _loggedNullPhysicsLayers;
+    private bool _loggedNullEnemyBaseSettings;
 
     private Vector3 _MoveTarget;
     private float _MoveSpeed;
     private bool _HasMoveTarget;
 
-    public bool IsStuck => _StuckTimer >= _StuckTimeThreshold;
+    protected abstract EnemyBaseSettings Settings { get; }
+
+    public bool IsStuck => Settings != null && _StuckTimer >= Settings.StuckTime;
 
     protected virtual void Awake()
     {
@@ -46,11 +45,29 @@ public abstract class EnemyBase : MonoBehaviour
 
     protected virtual void Update()
     {
+        if (Settings == null)
+        {
+            if (!_loggedNullEnemyBaseSettings)
+            {
+                Debug.LogError("EnemyBaseSettings not assigned", this);
+                _loggedNullEnemyBaseSettings = true;
+            }
+            return;
+        }
         UpdateStuckDetection();
     }
 
     protected virtual void FixedUpdate()
     {
+        if (Settings == null)
+        {
+            if (!_loggedNullEnemyBaseSettings)
+            {
+                Debug.LogError("EnemyBaseSettings not assigned", this);
+                _loggedNullEnemyBaseSettings = true;
+            }
+            return;
+        }
         if (!_HasMoveTarget || _Rigidbody == null) return;
 
         Vector3 current = _Rigidbody.position;
@@ -77,14 +94,14 @@ public abstract class EnemyBase : MonoBehaviour
         {
             wallMask = _physicsLayers.WallMask;
         }
-        RaycastHit2D hit = Physics2D.Raycast(current, direction, 1f, wallMask);
+        RaycastHit2D hit = Physics2D.Raycast(current, direction, Settings.MoveRayLength, wallMask);
         if (hit.collider != null)
         {
-            Vector3 leftDir = Quaternion.Euler(0, 0, 45f) * direction;
-            Vector3 rightDir = Quaternion.Euler(0, 0, -45f) * direction;
+            Vector3 leftDir = Quaternion.Euler(0, 0, Settings.AvoidanceAngle) * direction;
+            Vector3 rightDir = Quaternion.Euler(0, 0, -Settings.AvoidanceAngle) * direction;
 
-            bool leftClear = Physics2D.Raycast(current, leftDir, 1f, wallMask).collider == null;
-            bool rightClear = Physics2D.Raycast(current, rightDir, 1f, wallMask).collider == null;
+            bool leftClear = Physics2D.Raycast(current, leftDir, Settings.MoveRayLength, wallMask).collider == null;
+            bool rightClear = Physics2D.Raycast(current, rightDir, Settings.MoveRayLength, wallMask).collider == null;
 
             if (leftClear)
                 direction = leftDir;
@@ -111,7 +128,7 @@ public abstract class EnemyBase : MonoBehaviour
     private void UpdateStuckDetection()
     {
         Vector3 current = _Rigidbody != null ? _Rigidbody.position : transform.position;
-        if (Vector3.Distance(current, _LastPosition) < _StuckDistanceThreshold)
+        if (Vector3.Distance(current, _LastPosition) < Settings.StuckDistance)
         {
             _StuckTimer += Time.deltaTime;
         }

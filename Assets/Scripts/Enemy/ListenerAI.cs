@@ -4,19 +4,8 @@ public class ListenerAI : EnemyBase, IStunnable
 {
     public enum ListenerState { Patrolling, ChasingSlow, ChasingFast, Returning, Stunned }
 
-    [Header("Listener Settings")]
-    [SerializeField] private float _patrolSpeed = 1.5f;
-    [SerializeField] private float _slowChaseSpeed = 2.5f;
-    [SerializeField] private float _fastChaseSpeed = 4.5f;
-
-    [Header("Stun")]
-    [SerializeField] private float _stunRestDuration = 10f;
-    [SerializeField] private float _stunAwakeningDuration = 3f;
-    [SerializeField] private float _stunRecoveryDuration = 5f;
-    [SerializeField] private float _postStunDuration = 30f;
-    [SerializeField] private float _postStunSpeedMultiplier = 1.3f;
-
     [Header("References")]
+    [SerializeField] private ListenerSettings _listenerSettings;
     [SerializeField] private PatrolArea _patrolArea;
     [SerializeField] private EnemyAggression _aggression;
 
@@ -38,6 +27,10 @@ public class ListenerAI : EnemyBase, IStunnable
     private float _waitTimer;
     private Vector2 _gizmoTarget;
 
+    private bool _loggedNullListenerSettings;
+
+    protected override EnemyBaseSettings Settings => _listenerSettings;
+
     protected override void Awake()
     {
         base.Awake();
@@ -54,6 +47,16 @@ public class ListenerAI : EnemyBase, IStunnable
 
     protected override void Update()
     {
+        if (_listenerSettings == null)
+        {
+            if (!_loggedNullListenerSettings)
+            {
+                Debug.LogError("ListenerSettings not assigned", this);
+                _loggedNullListenerSettings = true;
+            }
+            return;
+        }
+
         base.Update();
 
         if (_patrolArea == null || _aggression == null) return;
@@ -94,12 +97,12 @@ public class ListenerAI : EnemyBase, IStunnable
                 if (_stunPhase == StunPhase.Rest)
                 {
                     _stunPhase = StunPhase.Awakening;
-                    _stunTimer = _stunAwakeningDuration;
+                    _stunTimer = _listenerSettings.StunAwakeningDuration;
                 }
                 else if (_stunPhase == StunPhase.Awakening)
                 {
                     _stunPhase = StunPhase.Recovery;
-                    _stunTimer = _stunRecoveryDuration;
+                    _stunTimer = _listenerSettings.StunRecoveryDuration;
                 }
                 else if (_stunPhase == StunPhase.Recovery)
                 {
@@ -123,7 +126,7 @@ public class ListenerAI : EnemyBase, IStunnable
             ClearStuck();
         }
 
-        float speedMult = _postStun ? _postStunSpeedMultiplier : 1f;
+        float speedMult = _postStun ? _listenerSettings.PostStunSpeedMultiplier : 1f;
 
         switch (_state)
         {
@@ -131,10 +134,10 @@ public class ListenerAI : EnemyBase, IStunnable
                 UpdatePatrolling();
                 break;
             case ListenerState.ChasingSlow:
-                UpdateChasing(_slowChaseSpeed * speedMult);
+                UpdateChasing(_listenerSettings.SlowChaseSpeed * speedMult);
                 break;
             case ListenerState.ChasingFast:
-                UpdateChasing(_fastChaseSpeed * speedMult);
+                UpdateChasing(_listenerSettings.FastChaseSpeed * speedMult);
                 break;
             case ListenerState.Returning:
                 UpdateReturning();
@@ -144,12 +147,27 @@ public class ListenerAI : EnemyBase, IStunnable
         }
     }
 
+    protected override void FixedUpdate()
+    {
+        if (_listenerSettings == null) return;
+        base.FixedUpdate();
+    }
+
     public void Stun(Vector3 sourcePosition)
     {
+        if (_listenerSettings == null)
+        {
+            if (!_loggedNullListenerSettings)
+            {
+                Debug.LogError("ListenerSettings not assigned", this);
+                _loggedNullListenerSettings = true;
+            }
+            return;
+        }
         if (_stunPhase != StunPhase.None)
         {
             _stunPhase = StunPhase.Rest;
-            _stunTimer = _stunRestDuration;
+            _stunTimer = _listenerSettings.StunRestDuration;
             _hasPostStunTarget = false;
             SetVisualGray();
             return;
@@ -161,7 +179,7 @@ public class ListenerAI : EnemyBase, IStunnable
         _hasPostStunTarget = false;
 
         _stunPhase = StunPhase.Rest;
-        _stunTimer = _stunRestDuration;
+        _stunTimer = _listenerSettings.StunRestDuration;
         _stunSource = sourcePosition;
 
         ClearStuck();
@@ -187,7 +205,7 @@ public class ListenerAI : EnemyBase, IStunnable
         }
         _hasPostStunTarget = true;
         _postStun = true;
-        _postStunTimer = _postStunDuration;
+        _postStunTimer = _listenerSettings.PostStunDuration;
         _aggression.SetAggressive(true);
     }
 
@@ -212,15 +230,15 @@ public class ListenerAI : EnemyBase, IStunnable
         }
 
         float dist = Vector2.Distance(transform.position, _patrolTarget);
-        if (dist < 0.2f)
+        if (dist < _listenerSettings.ArrivalDistance)
         {
-            _waitTimer = Random.Range(_patrolArea.MinWaitTime, _patrolArea.MaxWaitTime);
+            _waitTimer = Random.Range(_listenerSettings.WaitTimeMin, _listenerSettings.WaitTimeMax);
             _gizmoTarget = _patrolTarget;
             return;
         }
 
         _gizmoTarget = _patrolTarget;
-        MoveTowards(_patrolTarget, _patrolSpeed * (_postStun ? _postStunSpeedMultiplier : 1f));
+        MoveTowards(_patrolTarget, _listenerSettings.PatrolSpeed * (_postStun ? _listenerSettings.PostStunSpeedMultiplier : 1f));
     }
 
     private void UpdateChasing(float speed)
@@ -228,7 +246,7 @@ public class ListenerAI : EnemyBase, IStunnable
         if (_hasPostStunTarget)
         {
             float interest = _aggression.CurrentInterest;
-            if (Vector2.Distance(_aggression.LastHeardPos, _postStunTarget) > 0.5f && interest > _aggression.EffectiveSlowThreshold)
+            if (Vector2.Distance(_aggression.LastHeardPos, _postStunTarget) > _listenerSettings.PostStunTargetUpdateDistance && interest > _aggression.EffectiveSlowThreshold)
             {
                 _postStunTarget = _aggression.LastHeardPos;
             }
@@ -236,7 +254,7 @@ public class ListenerAI : EnemyBase, IStunnable
             Vector2 target = _patrolArea.GetReachablePoint(_postStunTarget);
             _gizmoTarget = target;
             float dist = Vector2.Distance(transform.position, target);
-            if (dist < 0.2f)
+            if (dist < _listenerSettings.ArrivalDistance)
             {
                 _hasPostStunTarget = false;
             }
@@ -257,14 +275,14 @@ public class ListenerAI : EnemyBase, IStunnable
         Vector2 center = _patrolArea.Center;
         _gizmoTarget = center;
         float dist = Vector2.Distance(transform.position, center);
-        if (dist < 0.2f)
+        if (dist < _listenerSettings.ArrivalDistance)
         {
             _state = ListenerState.Patrolling;
             _hasPatrolTarget = false;
             _waitTimer = 0f;
             return;
         }
-        MoveTowards(center, _patrolSpeed * (_postStun ? _postStunSpeedMultiplier : 1f));
+        MoveTowards(center, _listenerSettings.PatrolSpeed * (_postStun ? _listenerSettings.PostStunSpeedMultiplier : 1f));
     }
 
     private void SetVisualGray()

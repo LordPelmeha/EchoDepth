@@ -2,9 +2,7 @@ using UnityEngine;
 
 public class PatrolArea : MonoBehaviour
 {
-    [SerializeField] private float _patrolRadius = 5f;
-    [SerializeField] private float _minWaitTime = 2f;
-    [SerializeField] private float _maxWaitTime = 5f;
+    [SerializeField] private float _patrolRadius = 4f;
     [SerializeField] private PhysicsLayers _physicsLayers;
     [SerializeField] private Transform _centerOverride;
 
@@ -26,8 +24,6 @@ public class PatrolArea : MonoBehaviour
             return _physicsLayers.WallMask;
         }
     }
-    public float MinWaitTime => _minWaitTime;
-    public float MaxWaitTime => _maxWaitTime;
     public float PatrolRadius => _patrolRadius;
 
     private bool _loggedNullPhysicsLayers;

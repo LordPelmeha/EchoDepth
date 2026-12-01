@@ -12,23 +12,22 @@ public class Taser : MonoBehaviour
     private LineRenderer _beam;
     private float _beamTimer;
     private bool _settingsLoggedMissing;
+    private bool _shotProfileLoggedMissing;
+    private bool _soundManagerLoggedMissing;
 
     private void Awake()
     {
         _beam = GetComponentInChildren<LineRenderer>();
 
-        if (!_settingsLoggedMissing)
+        if ((_taserSettings == null || _physicsLayers == null) && !_settingsLoggedMissing)
         {
-            if (_taserSettings == null || _physicsLayers == null)
-            {
-                Debug.LogError("Taser: TaserSettings или PhysicsLayers не назначены", this);
-                _settingsLoggedMissing = true;
-            }
-            else if (_taserSettings.ShotProfile == null)
-            {
-                Debug.LogError("Taser: ShotProfile не назначен", this);
-                _settingsLoggedMissing = true;
-            }
+            Debug.LogError("Taser: TaserSettings или PhysicsLayers не назначены", this);
+            _settingsLoggedMissing = true;
+        }
+        else if (_taserSettings != null && _taserSettings.ShotProfile == null && !_shotProfileLoggedMissing)
+        {
+            Debug.LogError("Taser: ShotProfile не назначен", this);
+            _shotProfileLoggedMissing = true;
         }
 
         _charges = _taserSettings != null ? _taserSettings.MaxCharges : 0;
@@ -116,10 +115,10 @@ public class Taser : MonoBehaviour
 
         if (_taserSettings.ShotProfile == null)
         {
-            if (!_settingsLoggedMissing)
+            if (!_shotProfileLoggedMissing)
             {
                 Debug.LogError("Taser: ShotProfile не назначен", this);
-                _settingsLoggedMissing = true;
+                _shotProfileLoggedMissing = true;
             }
         }
         else
@@ -127,10 +126,10 @@ public class Taser : MonoBehaviour
             SoundManager sm = SoundManager.Instance;
             if (sm == null)
             {
-                if (!_settingsLoggedMissing)
+                if (!_soundManagerLoggedMissing)
                 {
                     Debug.LogError("SoundManager.Instance == null", this);
-                    _settingsLoggedMissing = true;
+                    _soundManagerLoggedMissing = true;
                 }
             }
             else

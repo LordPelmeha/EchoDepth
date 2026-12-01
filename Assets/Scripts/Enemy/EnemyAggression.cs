@@ -4,29 +4,43 @@ using UnityEngine;
 
 public class EnemyAggression : MonoBehaviour
 {
-    [SerializeField] private float _decayRate = 0.4f;
-    [SerializeField] private float _slowChaseThreshold = 1.0f;
-    [SerializeField] private float _fastChaseThreshold = 3.0f;
-    [SerializeField] private float _interestMax = 4.5f;
-    [SerializeField] private bool _blockByWalls = true;
-    [SerializeField] private LayerMask _wallMask;
+    [SerializeField] private AggressionSettings _aggressionSettings;
+    [SerializeField] private PhysicsLayers _physicsLayers;
 
     private float _currentInterest;
     private Vector2 _lastHeardPos;
     private readonly HashSet<int> _countedWaves = new HashSet<int>();
 
+    private bool _loggedNullAggressionSettings;
+    private bool _loggedNullPhysicsLayers;
+
     public float CurrentInterest => _currentInterest;
     public Vector2 LastHeardPos => _lastHeardPos;
-    public float SlowChaseThreshold => _slowChaseThreshold;
-    public float FastChaseThreshold => _fastChaseThreshold;
+    public float SlowChaseThreshold => _aggressionSettings != null ? _aggressionSettings.SlowThreshold : 0f;
+    public float FastChaseThreshold => _aggressionSettings != null ? _aggressionSettings.FastThreshold : 0f;
     public bool IsAggressive { get; private set; }
     public void SetAggressive(bool value) => IsAggressive = value;
-    public float EffectiveSlowThreshold => IsAggressive ? _slowChaseThreshold * 0.7f : _slowChaseThreshold;
-    public float EffectiveFastThreshold => IsAggressive ? _fastChaseThreshold * 0.7f : _fastChaseThreshold;
+    public float EffectiveSlowThreshold => IsAggressive ? SlowChaseThreshold * (_aggressionSettings != null ? _aggressionSettings.AggressiveMultiplier : 1f) : SlowChaseThreshold;
+    public float EffectiveFastThreshold => IsAggressive ? FastChaseThreshold * (_aggressionSettings != null ? _aggressionSettings.AggressiveMultiplier : 1f) : FastChaseThreshold;
 
     private void Update()
     {
-        _currentInterest = Mathf.Max(0f, _currentInterest - _decayRate * Time.deltaTime);
+        if (_aggressionSettings == null || _physicsLayers == null)
+        {
+            if (_aggressionSettings == null && !_loggedNullAggressionSettings)
+            {
+                Debug.LogError("AggressionSettings not assigned", this);
+                _loggedNullAggressionSettings = true;
+            }
+            if (_physicsLayers == null && !_loggedNullPhysicsLayers)
+            {
+                Debug.LogError("PhysicsLayers not assigned", this);
+                _loggedNullPhysicsLayers = true;
+            }
+            return;
+        }
+
+        _currentInterest = Mathf.Max(0f, _currentInterest - _aggressionSettings.DecayRate * Time.deltaTime);
 
         var echo = EchoSystem.Instance;
         if (echo == null) return;
@@ -40,14 +54,14 @@ public class EnemyAggression : MonoBehaviour
             float dist = Vector2.Distance(wave.Origin, pos);
             if (wave.Radius < dist) continue;
 
-            if (_blockByWalls)
+            if (_aggressionSettings.BlockByWalls)
             {
                 Vector2 dir = (pos - wave.Origin).normalized;
-                if (Physics2D.Raycast(wave.Origin, dir, dist, _wallMask).collider != null)
+                if (Physics2D.Raycast(wave.Origin, dir, dist, _physicsLayers.WallMask).collider != null)
                     continue;
             }
 
-            _currentInterest = Mathf.Min(_currentInterest + wave.Energy, _interestMax);
+            _currentInterest = Mathf.Min(_currentInterest + wave.Energy, _aggressionSettings.InterestMax);
             _lastHeardPos = wave.Origin;
             _countedWaves.Add(wave.Id);
         }

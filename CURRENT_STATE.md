@@ -1,6 +1,6 @@
 # Текущее состояние проекта «Эхо во тьме» (Echo in the Dark)
 
-> Документ описывает фактическое состояние кодовой базы и игры на момент анализа (ветка `enemy`, HEAD `0ba4e1d`, рабочее дерево чистое).  
+> Документ описывает фактическое состояние кодовой базы и игры на момент анализа (ветка `enemy`, HEAD `08d7928`, рабочее дерево с незакоммиченными изменениями K3/K4).  
 > Движок: **Unity 6000.3.14f1** (Unity 6), **URP 17.3.0** (2D Renderer), Cinemachine 3.1.7, Input System 1.19.0.
 
 ---
@@ -143,7 +143,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - `EmitPlayerSound(profile, type)`: `SoundManager.Instance == null` → `Debug.LogError` и `return`.
 
 #### `Taser.cs`
-- Параметры берутся из `TaserSettings` SO (`_taserSettings`, назначается в инспекторе): `_maxCharges=3`, перезарядка `_rechargeTime=20` сек при расходе всех, `_range=8`, `_noiseRadius=4`, `_createEchoWave=true`, `_beamDuration=0.15`. Маска лучa — `PhysicsLayers.ShotHitMask` (`_physicsLayers`, Walls + Default), вместо `LayerMask.GetMask("Walls", "Default")`.
+- Параметры берутся из `TaserSettings` SO (`_taserSettings`, назначается в инспекторе): `_maxCharges=3`, перезарядка `_rechargeTime=20` сек при расходе всех, `_range=8`, `_noiseRadius=4`, `_createEchoWave=true`, `_beamDuration=0.15`. Маска луча — `PhysicsLayers.ShotHitMask` (`_physicsLayers`, Walls + Default), вместо `LayerMask.GetMask("Walls", "Default")`.
 - Звук выстрела через `_taserSettings.ShotProfile` (`SoundProfile`, ссылка на ассет профиля) и 5-арг `SoundManager.EmitSound(profile, position, source, SoundType.Taser, createEchoWave)`; громкость = `ShotProfile.Volume` (0.5). При null-настройках/профиле — `Debug.LogError` один раз, выстрел продолжается без звука.
 - Выстрел по `OnAttack` (ЛКМ/атака): луч `Physics2D.RaycastAll` по `_physicsLayers.ShotHitMask`, ближайший коллайдер; если реализует `IStunnable` — вызывает `Stun(sourcePosition)`.
 - Визуальный луч: `LineRenderer` на 2 точки, включается на `_beamDuration`.
@@ -152,35 +152,38 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 ### 4.3. Враги (`Assets/Scripts/Enemy/`)
 
 #### `EnemyBase.cs`
-- Базовый абстрактный класс: ссылки `_Rigidbody`, `_SpriteRenderer`, `_Collider`.
+- Базовый абстрактный класс: ссылки `_Rigidbody`, `_SpriteRenderer`, `_Collider`, `_physicsLayers` (PhysicsLayers).
+- Параметры движения/застревания (`MoveRayLength`, `AvoidanceAngle`, `StuckDistance`, `StuckTime`) — из `EnemyBaseSettings` SO через абстрактное свойство `Settings` (K4). `WaitTimeMin/Max`, `ArrivalDistance` тоже в `EnemyBaseSettings`.
 - Генерация спрайта-заглушки (красный квадрат 32×32), если спрайт не назначен.
-- Движение: `MoveTowards(target, speed)` ... raycast по `PhysicsLayers.WallMask` (вместо `LayerMask.GetMask("Walls")`).
-- Обнаружение застревания: если смещение < `_StuckDistanceThreshold` дольше `_StuckTimeThreshold` → `IsStuck`.
+- Движение: `MoveTowards(target, speed)` ... raycast по `PhysicsLayers.WallMask`.
+- Обнаружение застревания: если смещение < `StuckDistance` дольше `StuckTime` → `IsStuck`.
 - `ClearStuck()`.
 
 #### `EnemyAggression.cs`
 - Отслеживает интерес врага (`_currentInterest`) на основе эхо-волн из `EchoSystem`.
-- Параметры: `_decayRate=0.4`, пороги slow/fast (1.0/3.0), max 4.5, блокировка стенами (`_wallMask`).
-- В `Update`: интерес затухает; для каждой новой волны (по `Id`) проверяет, достигла ли волна врага (расстояние от Origin до позиции врага <= Radius волны) и нет ли стены между; при попадании увеличивает интерес на `wave.Energy`, запоминает `LastHeardPos = wave.Origin`.
-- `IsAggressive`, `SetAggressive`, эффективные пороги (×0.7 в агрессивном режиме).
+- Параметры (`DecayRate`, пороги slow/fast, `InterestMax`, `BlockByWalls`) — из `AggressionSettings` SO (`_aggressionSettings`); стена — из `PhysicsLayers.WallMask` (`_physicsLayers`). `_wallMask` удалён (K4).
+- В `Update`: интерес затухает; для каждой новой волны (по `Id`) проверяет, достигла ли волна врага и нет ли стены; при попадании увеличивает интерес на `wave.Energy`, запоминает `LastHeardPos = wave.Origin`.
+- `IsAggressive`, `SetAggressive`, эффективные пороги (×`AggressiveMultiplier` в агрессивном режиме).
 - Отслеживает обработанные волны в `HashSet<int>`.
 
 #### `ListenerAI.cs`
 - Наследует `EnemyBase`, реализует `IStunnable`. Основной враг «Слухач».
+- Параметры скоростей/стана/пост-стана — из `ListenerSettings` SO (`_listenerSettings`, наследует `EnemyBaseSettings`); ссылка `_aggression` на `EnemyAggression`. Времена ожидания патруля (`WaitTimeMin/Max`) — из `ListenerSettings` (раньше в `PatrolArea`).
 - Состояния: `Patrolling`, `ChasingSlow`, `ChasingFast`, `Returning`, `Stunned`.
-- Фазы оглушения: `Rest` (10 сек, серый), `Awakening` (3 сек, пульсация), `Recovery` (5 сек, красный), затем `EndStun`.
-- Патрулирование: по `PatrolArea` (случайные точки в радиусе, с проверкой стен), ожидание `_minWaitTime.._maxWaitTime`.
-- Преследование: к `LastHeardPos` через `PatrolArea.GetReachablePoint` (срезка до стены).
-- Пост-оглушение: 30 сек ускорения ×1.3, агрессивный режим.
-- Визуал через `MaterialPropertyBlock` (`_ContourColor`): серый/красный/пульсация/восстановление.
+- Фазы оглушения: `Rest` (`StunRestDuration`), `Awakening` (`StunAwakeningDuration`), `Recovery` (`StunRecoveryDuration`), затем `EndStun`.
+- Патрулирование: по `PatrolArea`, ожидание `WaitTimeMin..WaitTimeMax`.
+- Преследование: к `LastHeardPos` через `PatrolArea.GetReachablePoint`.
+- Пост-оглушение: `PostStunDuration` ускорения ×`PostStunSpeedMultiplier`, агрессивный режим.
+- Визуал через `MaterialPropertyBlock` (`_ContourColor`).
 - `Stun(sourcePosition)`: если уже оглушён — продлевает фазу Rest; иначе начинает оглушение.
 - Реакция на интерес: `interest >= fastThreshold → ChasingFast`, `>= slowThreshold → ChasingSlow`, `< slowThreshold` при преследовании → `Returning`.
 - Застревание во время преследования → `Returning`.
 
 #### `PatrolArea.cs`
-- Зона патрулирования: центр, радиус, min/max время ожидания, маска стен через `PhysicsLayers`.
+- Зона патрулирования: центр, радиус (`_patrolRadius`, остаётся на компоненте), маска стен через `PhysicsLayers`.
 - `PickNextPoint()`: случайная точка в круге, проверка прямой видимости (raycast), при стене — точка у стены.
 - `GetReachablePoint(target)`: срезка пути до стены.
+- Времена ожидания (`MinWaitTime`/`MaxWaitTime`) перенесены в `ListenerSettings` (K4); поля удалены.
 
 #### `PatrolPath.cs`
 - Массив `_Waypoints` (Transform[]), гизмо-отрисовка маршрута.
@@ -290,8 +293,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - Окклюдеры собираются каждый кадр через `Object.FindObjectsOfType<Collider2D>()` (до A5) — потенциальная проблема производительности на больших сценах.
 - Шейдер получает 16 самых новых фронтов (по `Id`) через `SelectForShader`; остальные живут в списке, но не передаются.
 - Пул LineRenderer — до `MaxRingSegments` (по умолчанию 96) сегментов, `RingPointCount` (по умолчанию 64) точек.
-- Рабочая копия: изменения A1–A2–A6–K1–K2–K3 применены (K3: параметры тазера в `TaserSettings` SO, убран `LayerMask.GetMask` из `Taser`, шум выстрела через `ShotProfile` + 5-арг `SoundManager.EmitSound`; старые 4- и 8-арг перегрузки `SoundManager` удалены). Ассеты `EchoSettings`/`PhysicsLayers`/`TaserSettings` созданы и назначены (ожидает проверки).
-- Известные хвосты: `_wallMask` в `EnemyAggression` ещё не переведен на SO (K4).
+- Рабочая копия: изменения A1–A2–A6–K1–K2–K3–K4 применены (K4: параметры врагов в `EnemyBaseSettings`/`AggressionSettings`/`ListenerSettings` SO; `_wallMask` в `EnemyAggression` переведён на `PhysicsLayers.WallMask`; `PatrolArea` потерял `Min/MaxWaitTime`). Ассеты `EchoSettings`/`PhysicsLayers`/`TaserSettings`/`EnemyBaseSettings`/`AggressionSettings`/`ListenerSettings` создаются лидом (ожидает проверки).
 - Ветка `enemy` содержит коммиты `base enemy` и `emproved enemy and added taser` поверх `main`.
 
 ---
@@ -304,7 +306,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 | `Assets/Scripts/Config/PhysicsLayers.cs` | SO масок слоёв |
 | `Assets/Scripts/Audio/EchoSystem.cs` | Центр эхолокации |
 | `Assets/Scripts/Audio/SoundManager.cs` | Рассылка звуков |
-| `Assets/Scripts/Audio/ClickCooldown.cs` | Кудаун щелчка (чистый класс, без Unity) |
+| `Assets/Scripts/Audio/ClickCooldown.cs` | Кулдаун щелчка (чистый класс, без Unity) |
 | `Assets/Scripts/Config/SoundProfile.cs` | Профиль звука (SO) |
 | `Assets/Scripts/Config/TaserSettings.cs` | Настройки тазера (SO: заряды, перезарядка, дистанция, шум, луч, профиль выстрела) |
 | `Assets/Scripts/Config/PlayerMovementSettings.cs` | Скорости движения игрока (SO) |

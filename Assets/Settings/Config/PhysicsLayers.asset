@@ -18,3 +18,6 @@ MonoBehaviour:
   _echoHitMask:
     serializedVersion: 2
     m_Bits: 9
+  _shotHitMask:
+    serializedVersion: 2
+    m_Bits: 9
