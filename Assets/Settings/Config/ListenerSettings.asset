@@ -28,3 +28,5 @@ MonoBehaviour:
   _postStunDuration: 30
   _postStunSpeedMultiplier: 1.3
   _postStunTargetUpdateDistance: 0.5
+  _damage: 1
+  _postHitWaitDuration: 2

@@ -1710,6 +1710,7 @@ GameObject:
   - component: {fileID: 584671272}
   - component: {fileID: 584671273}
   - component: {fileID: 584671271}
+  - component: {fileID: 584671274}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -2037,6 +2038,26 @@ MonoBehaviour:
   _taserSettings: {fileID: 11400000, guid: 3b8d98f088a967b45a85efceff96ad40, type: 2}
   _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
   _beamColor: {r: 0, g: 1, b: 1, a: 1}
+--- !u!114 &584671274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 584671264}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 118d8b52d9601f94f883752279b3bc34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  _healthSettings: {fileID: 11400000, guid: 31250d25634d54b43bc953c89a9c6577, type: 2}
+  _taser: {fileID: 584671273}
+  _playerSoundSystem: {fileID: 584671271}
+  _playerMovement: {fileID: 584671267}
+  _listener: {fileID: 2058096897}
+  _aggression: {fileID: 2058096900}
+  _echoSystem: {fileID: 1154830088}
+  _soundManager: {fileID: 382551318}
 --- !u!1 &592100252
 GameObject:
   m_ObjectHideFlags: 0
@@ -3554,6 +3575,7 @@ MonoBehaviour:
   _listenerEchoSettings: {fileID: 11400000, guid: f26247971a2e10942b0fc84b389c66fd, type: 2}
   _patrolArea: {fileID: 2058096899}
   _aggression: {fileID: 2058096900}
+  _playerHealth: {fileID: 584671274}
 --- !u!50 &2058096898
 Rigidbody2D:
   serializedVersion: 5
