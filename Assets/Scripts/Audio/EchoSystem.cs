@@ -297,4 +297,19 @@ public class EchoSystem : MonoBehaviour
     {
         return wave != null && wave.IsPlayerWave;
     }
+
+    public void ClearAllWaves()
+    {
+        _fronts.Clear();
+        _nextWaveId = 0;
+        for (int i = 0; i < _segments.Count; i++)
+        {
+            if (_segments[i] != null)
+            {
+                _segments[i].positionCount = 0;
+                _segments[i].gameObject.SetActive(false);
+            }
+        }
+        Shader.SetGlobalInt("_WaveCount", 0);
+    }
 }

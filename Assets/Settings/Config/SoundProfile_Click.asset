@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: SoundProfile_Click
   m_EditorClassIdentifier: Assembly-CSharp::SoundProfile
   _clip: {fileID: 0}
-  _maxRadius: 9
+  _maxRadius: 20
   _distance: 0
   _volume: 1
   _cooldownSec: 3

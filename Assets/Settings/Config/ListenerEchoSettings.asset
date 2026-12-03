@@ -13,13 +13,13 @@ MonoBehaviour:
   m_Name: ListenerEchoSettings
   m_EditorClassIdentifier: Assembly-CSharp::ListenerEchoSettings
   _overrideSpeed: 0
-  _echoSpeed: 7
+  _echoSpeed: 4
   _patrolEmit: 1
-  _patrolStepDistance: 2
-  _patrolMaxRadius: 4
-  _patrolPower: 0.5
+  _patrolStepDistance: 0.5
+  _patrolMaxRadius: 10
+  _patrolPower: 10
   _chasingSlowEmit: 1
-  _chasingSlowStepDistance: 1.5
+  _chasingSlowStepDistance: 0.3
   _chasingSlowMaxRadius: 5
   _chasingSlowPower: 0.7
   _chasingFastEmit: 1

@@ -12,6 +12,8 @@ public class ListenerSettings : EnemyBaseSettings
     [SerializeField] private float _postStunDuration;
     [SerializeField] private float _postStunSpeedMultiplier;
     [SerializeField] private float _postStunTargetUpdateDistance;
+    [SerializeField] private int _damage;
+    [SerializeField] private float _postHitWaitDuration;
 
     public float PatrolSpeed => _patrolSpeed;
     public float SlowChaseSpeed => _slowChaseSpeed;
@@ -22,4 +24,6 @@ public class ListenerSettings : EnemyBaseSettings
     public float PostStunDuration => _postStunDuration;
     public float PostStunSpeedMultiplier => _postStunSpeedMultiplier;
     public float PostStunTargetUpdateDistance => _postStunTargetUpdateDistance;
+    public int Damage => _damage;
+    public float PostHitWaitDuration => _postHitWaitDuration;
 }

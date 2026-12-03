@@ -14,10 +14,12 @@ public class Taser : MonoBehaviour
     private bool _settingsLoggedMissing;
     private bool _shotProfileLoggedMissing;
     private bool _soundManagerLoggedMissing;
+    private PlayerHealth _playerHealth;
 
     private void Awake()
     {
         _beam = GetComponentInChildren<LineRenderer>();
+        _playerHealth = GetComponent<PlayerHealth>();
 
         if ((_taserSettings == null || _physicsLayers == null) && !_settingsLoggedMissing)
         {
@@ -83,6 +85,7 @@ public class Taser : MonoBehaviour
     private void OnAttack(InputValue value)
     {
         if (!value.isPressed) return;
+        if (_playerHealth != null && _playerHealth.IsDead) return;
         if (_cooldownRemaining > 0f) return;
         if (_charges <= 0) return;
 
@@ -185,6 +188,18 @@ public class Taser : MonoBehaviour
         {
             _charges = 0;
             _cooldownRemaining = _taserSettings.RechargeTime;
+        }
+    }
+
+    public void ResetState()
+    {
+        _charges = _taserSettings != null ? _taserSettings.MaxCharges : 0;
+        _cooldownRemaining = 0f;
+        _beamTimer = 0f;
+        if (_beam != null)
+        {
+            _beam.enabled = false;
+            _beam.positionCount = 0;
         }
     }
 }

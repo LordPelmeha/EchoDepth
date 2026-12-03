@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc6ce98940a64fc449776105a0c2ebf1, type: 3}
   m_Name: EchoSettings
   m_EditorClassIdentifier: Assembly-CSharp::EchoSettings
-  _echoSpeed: 7
+  _echoSpeed: 5
   _ringWidth: 0.2
   _ringPointCount: 64
   _maxRingSegments: 96

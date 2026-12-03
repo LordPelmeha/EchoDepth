@@ -1,6 +1,6 @@
 public class ClickCooldown
 {
-    public float Remaining { get; private set; }
+    public float Remaining { get; set; }
 
     public bool TryStart(float cooldownSec)
     {

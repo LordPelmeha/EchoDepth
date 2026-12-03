@@ -141,8 +141,15 @@ public class SoundManager : MonoBehaviour
         _listeners.Remove(listener);
     }
 
-    private void OnDrawGizmosSelected()
+    public void StopAllVoices()
     {
-        if (!_DrawGizmos) return;
+        if (_audioSources != null)
+        {
+            foreach (var src in _audioSources)
+            {
+                if (src != null) src.Stop();
+            }
+        }
+        _nextVoiceIndex = 0;
     }
 }

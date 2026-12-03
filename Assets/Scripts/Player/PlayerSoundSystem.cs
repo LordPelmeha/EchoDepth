@@ -16,11 +16,13 @@ public class PlayerSoundSystem : MonoBehaviour
     private float _AccumulatedDistance;
     private bool _stepUsable;
     private bool _runUsable;
+    private PlayerHealth _playerHealth;
 
     private void Awake()
     {
         _LastPosition = transform.position;
         _click = new ClickCooldown();
+        _playerHealth = GetComponent<PlayerHealth>();
         ValidateProfile(_StepProfile, ref _stepUsable);
         ValidateProfile(_RunProfile, ref _runUsable);
     }
@@ -38,6 +40,7 @@ public class PlayerSoundSystem : MonoBehaviour
     private void OnEcho(InputValue value)
     {
         if (!value.isPressed) return;
+        if (_playerHealth != null && _playerHealth.IsDead) return;
         if (_click.TryStart(_ClickProfile.CooldownSec))
         {
             EmitPlayerSound(_ClickProfile, SoundType.Click);
@@ -52,6 +55,8 @@ public class PlayerSoundSystem : MonoBehaviour
 
     private void Update()
     {
+        if (_playerHealth != null && _playerHealth.IsDead) return;
+
         _click.Tick(Time.deltaTime);
 
         float moved = Vector2.Distance(_LastPosition, transform.position);
@@ -93,5 +98,12 @@ public class PlayerSoundSystem : MonoBehaviour
             return;
         }
         sm.EmitSound(profile, transform.position, gameObject, type, true);
+    }
+
+    public void ResetState()
+    {
+        if (_click != null) _click.Remaining = 0f;
+        _AccumulatedDistance = 0f;
+        _LastPosition = transform.position;
     }
 }

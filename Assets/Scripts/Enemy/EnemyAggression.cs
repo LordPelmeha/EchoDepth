@@ -70,6 +70,14 @@ public class EnemyAggression : MonoBehaviour
         _countedWaves.RemoveWhere(id => !waves.Any(w => w.Id == id));
     }
 
+    public void ResetState()
+    {
+        _currentInterest = 0f;
+        _lastHeardPos = transform.position;
+        _countedWaves.Clear();
+        SetAggressive(false);
+    }
+
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.yellow;
