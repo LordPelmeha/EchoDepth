@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using FMODUnity;
 
 [RequireComponent(typeof(AudioSource))]
 public class PlayerSoundSystem : MonoBehaviour
@@ -23,6 +24,8 @@ public class PlayerSoundSystem : MonoBehaviour
 
     [Header("References")]
     [SerializeField] private EchoSystem _EchoSystem;
+    [SerializeField] private StudioEventEmitter _StepEmitter;
+    [SerializeField] private StudioEventEmitter _ClickEmitter;
 
     private AudioSource _AudioSource;
     private Vector2 _MoveInput;
@@ -44,7 +47,8 @@ public class PlayerSoundSystem : MonoBehaviour
     private void OnEcho(InputValue value)
     {
         if (!value.isPressed) return;
-        PlaySound(_Click.Clip, _Click.Volume);
+        _ClickEmitter.Play();
+
         TriggerEcho(_Click.MaxRadius);
     }
 
@@ -73,7 +77,8 @@ public class PlayerSoundSystem : MonoBehaviour
 
     private void PlayStep(SoundSettings s)
     {
-        PlaySound(s.Clip, s.Volume);
+        _StepEmitter.Play();
+        
         TriggerEcho(s.MaxRadius);
     }
 
