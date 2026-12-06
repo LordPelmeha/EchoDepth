@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="AudioFile" id="{a94a3f88-fa77-487a-bb14-83eb38301f60}">
+		<property name="assetPath">
+			<value>clip_1.wav</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>44.0999985</value>
+		</property>
+		<property name="channelCount">
+			<value>2</value>
+		</property>
+		<property name="length">
+			<value>0.26442176870748302</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{41206d70-af38-4cc2-837c-f311ecf15f31}</destination>
+		</relationship>
+	</object>
+</objects>

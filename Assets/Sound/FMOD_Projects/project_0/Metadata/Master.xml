@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="MixerMaster" id="{3bfd6398-be8b-4957-8743-d598bbe28eb0}">
+		<property name="name">
+			<value>Master Bus</value>
+		</property>
+		<relationship name="effectChain">
+			<destination>{c2b475a4-2533-465b-b4c2-b4a4e960f79b}</destination>
+		</relationship>
+		<relationship name="panner">
+			<destination>{b11bb871-a708-4962-a6a2-f58594d112c0}</destination>
+		</relationship>
+		<relationship name="mixer">
+			<destination>{574d619b-c45f-40fd-91ac-90670eb2cd33}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusEffectChain" id="{c2b475a4-2533-465b-b4c2-b4a4e960f79b}">
+		<relationship name="effects">
+			<destination>{3bfc7018-6aaa-4c4d-96aa-5f5c0cb9aee5}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusPanner" id="{b11bb871-a708-4962-a6a2-f58594d112c0}">
+		<property name="overridingOutputFormat">
+			<value>2</value>
+		</property>
+	</object>
+	<object class="MixerBusFader" id="{3bfc7018-6aaa-4c4d-96aa-5f5c0cb9aee5}" />
+</objects>
