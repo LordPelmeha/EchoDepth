@@ -69,7 +69,7 @@ public class WallMeshFromCollider : MonoBehaviour
         mesh.RecalculateBounds();
     }
 
-    private int[] Triangulate(Vector2[] pts)
+    public static int[] Triangulate(Vector2[] pts)
     {
         int n = pts.Length;
         int[] v = new int[n];
@@ -98,9 +98,9 @@ public class WallMeshFromCollider : MonoBehaviour
 
             if (Snip(pts, w, u, z, nv, v))
             {
-                result[resIdx++] = v[w];
-                result[resIdx++] = v[u];
                 result[resIdx++] = v[z];
+                result[resIdx++] = v[u];
+                result[resIdx++] = v[w];
 
                 for (int s = u, t = u + 1; t < nv; s++, t++)
                     v[s] = v[t];
@@ -112,7 +112,7 @@ public class WallMeshFromCollider : MonoBehaviour
         return result;
     }
 
-    private bool Snip(Vector2[] pts, int u, int v, int w, int n, int[] V)
+    private static bool Snip(Vector2[] pts, int u, int v, int w, int n, int[] V)
     {
         Vector2 A = pts[V[u]];
         Vector2 B = pts[V[v]];
@@ -130,7 +130,7 @@ public class WallMeshFromCollider : MonoBehaviour
         return true;
     }
 
-    private bool InsideTriangle(Vector2 A, Vector2 B, Vector2 C, Vector2 P)
+    private static bool InsideTriangle(Vector2 A, Vector2 B, Vector2 C, Vector2 P)
     {
         float ax = C.x - B.x, ay = C.y - B.y;
         float bx = A.x - C.x, by = A.y - C.y;
@@ -144,5 +144,10 @@ public class WallMeshFromCollider : MonoBehaviour
         float bCROSScp = bx * cpy - by * cpx;
 
         return (aCROSSbp >= 0f) && (bCROSScp >= 0f) && (cCROSSap >= 0f);
+    }
+
+    public static float TriangleNormalZ(Vector2 a, Vector2 b, Vector2 c)
+    {
+        return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
     }
 }
