@@ -2148,6 +2148,7 @@ GameObject:
   - component: {fileID: 584671272}
   - component: {fileID: 584671273}
   - component: {fileID: 584671271}
+  - component: {fileID: 584671274}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -2472,9 +2473,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f06b1adc6314b00bca45abd12972376, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Taser
-  _taserSettings: {fileID: 0}
-  _physicsLayers: {fileID: 0}
+  _taserSettings: {fileID: 11400000, guid: 3b8d98f088a967b45a85efceff96ad40, type: 2}
+  _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
   _beamColor: {r: 0, g: 1, b: 1, a: 1}
+--- !u!114 &584671274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 584671264}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 118d8b52d9601f94f883752279b3bc34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerHealth
+  _healthSettings: {fileID: 11400000, guid: 31250d25634d54b43bc953c89a9c6577, type: 2}
+  _taser: {fileID: 584671273}
+  _playerSoundSystem: {fileID: 584671271}
+  _playerMovement: {fileID: 584671267}
+  _listener: {fileID: 2058096897}
+  _aggression: {fileID: 2058096900}
+  _echoSystem: {fileID: 1154830088}
+  _soundManager: {fileID: 382551318}
 --- !u!1 &592100252
 GameObject:
   m_ObjectHideFlags: 0
@@ -6807,19 +6828,12 @@ MonoBehaviour:
   _SpriteRenderer: {fileID: 0}
   _Collider: {fileID: 0}
   _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
-  _StuckDistanceThreshold: 0.01
-  _StuckTimeThreshold: 1
   _DebugColor: {r: 1, g: 0, b: 0, a: 1}
-  _patrolSpeed: 1.5
-  _slowChaseSpeed: 2.5
-  _fastChaseSpeed: 4.5
-  _stunRestDuration: 10
-  _stunAwakeningDuration: 3
-  _stunRecoveryDuration: 5
-  _postStunDuration: 30
-  _postStunSpeedMultiplier: 1.3
+  _listenerSettings: {fileID: 11400000, guid: 92c038657b5dc4349b42a98ff457db2e, type: 2}
+  _listenerEchoSettings: {fileID: 11400000, guid: f26247971a2e10942b0fc84b389c66fd, type: 2}
   _patrolArea: {fileID: 2058096899}
   _aggression: {fileID: 2058096900}
+  _playerHealth: {fileID: 584671274}
 --- !u!50 &2058096898
 Rigidbody2D:
   serializedVersion: 5
@@ -6860,8 +6874,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PatrolArea
   _patrolRadius: 4
-  _minWaitTime: 2
-  _maxWaitTime: 5
   _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
   _centerOverride: {fileID: 0}
 --- !u!114 &2058096900
@@ -6876,14 +6888,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 68ffcaf1d62f66346a50848b1da47c3d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAggression
-  _decayRate: 0.4
-  _slowChaseThreshold: 1
-  _fastChaseThreshold: 3
-  _interestMax: 4.5
-  _blockByWalls: 1
-  _wallMask:
-    serializedVersion: 2
-    m_Bits: 8
+  _aggressionSettings: {fileID: 11400000, guid: bffdf65340f4aa64b95d26e689d3dc88, type: 2}
+  _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
 --- !u!1 &2140686028
 GameObject:
   m_ObjectHideFlags: 0
