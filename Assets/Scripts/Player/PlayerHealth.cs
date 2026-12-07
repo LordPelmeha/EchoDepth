@@ -17,6 +17,10 @@ public class PlayerHealth : MonoBehaviour
     private bool _isDead;
     private bool _pendingCleanup;
     private bool _loggedNullHealthSettings;
+    private bool _loggedNullTaser;
+    private bool _loggedNullPlayerSoundSystem;
+    private bool _loggedNullPlayerMovement;
+    private bool _loggedNullSoundManager;
     private Coroutine _cleanupCoroutine;
 
     private Vector3 _initialPlayerPosition;
@@ -35,6 +39,27 @@ public class PlayerHealth : MonoBehaviour
         _initialPlayerPosition = transform.position;
         if (_listener != null)
             _initialEnemyPosition = _listener.transform.position;
+
+        if (_taser == null && !_loggedNullTaser)
+        {
+            Debug.LogError("PlayerHealth: _taser not assigned", this);
+            _loggedNullTaser = true;
+        }
+        if (_playerSoundSystem == null && !_loggedNullPlayerSoundSystem)
+        {
+            Debug.LogError("PlayerHealth: _playerSoundSystem not assigned", this);
+            _loggedNullPlayerSoundSystem = true;
+        }
+        if (_playerMovement == null && !_loggedNullPlayerMovement)
+        {
+            Debug.LogError("PlayerHealth: _playerMovement not assigned", this);
+            _loggedNullPlayerMovement = true;
+        }
+        if (_soundManager == null && !_loggedNullSoundManager)
+        {
+            Debug.LogError("PlayerHealth: _soundManager not assigned", this);
+            _loggedNullSoundManager = true;
+        }
 
         if (_healthSettings == null)
         {
