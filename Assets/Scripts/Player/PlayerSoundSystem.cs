@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using FMODUnity;
 
 public class PlayerSoundSystem : MonoBehaviour
 {
@@ -7,6 +8,10 @@ public class PlayerSoundSystem : MonoBehaviour
     [SerializeField] private SoundProfile _StepProfile;
     [SerializeField] private SoundProfile _RunProfile;
     [SerializeField] private SoundProfile _ClickProfile;
+
+    [Header("FMOD")]
+    [SerializeField] private StudioEventEmitter _StepEmitter;
+    [SerializeField] private StudioEventEmitter _ClickEmitter;
 
     [Header("Debug")]
     [SerializeField] private bool _loggedNullDistance;
@@ -43,6 +48,7 @@ public class PlayerSoundSystem : MonoBehaviour
         if (_playerHealth != null && _playerHealth.IsDead) return;
         if (_click.TryStart(_ClickProfile.CooldownSec))
         {
+            if (_ClickEmitter != null) _ClickEmitter.Play();
             EmitPlayerSound(_ClickProfile, SoundType.Click);
         }
     }
@@ -81,6 +87,7 @@ public class PlayerSoundSystem : MonoBehaviour
 
     private void PlayFootstep(SoundProfile profile)
     {
+        if (_StepEmitter != null) _StepEmitter.Play();
         EmitPlayerSound(profile, SoundType.Step);
     }
 

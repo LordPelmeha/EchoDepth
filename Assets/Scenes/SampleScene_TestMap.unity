@@ -1943,6 +1943,7 @@ GameObject:
   - component: {fileID: 519420029}
   - component: {fileID: 519420030}
   - component: {fileID: 519420033}
+  - component: {fileID: 519420034}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -2100,6 +2101,20 @@ MonoBehaviour:
       m_PostInfinity: 2
       m_RotationOrder: 4
   CustomBlends: {fileID: 0}
+--- !u!114 &519420034
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 519420028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 86c6556701af9e04380698b89f691b6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioListener
+  nonRigidbodyVelocity: 0
+  attenuationObject: {fileID: 0}
 --- !u!1 &576626225
 GameObject:
   m_ObjectHideFlags: 0
@@ -2149,6 +2164,8 @@ GameObject:
   - component: {fileID: 584671273}
   - component: {fileID: 584671271}
   - component: {fileID: 584671274}
+  - component: {fileID: 584671276}
+  - component: {fileID: 584671275}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -2363,6 +2380,8 @@ MonoBehaviour:
   _StepProfile: {fileID: 11400000, guid: 369afa2e229a1b1438b5bbe7ec5012b6, type: 2}
   _RunProfile: {fileID: 11400000, guid: a94385015fcd91146abf0ddc6032f019, type: 2}
   _ClickProfile: {fileID: 11400000, guid: eb0f9c2bfd8151d47b52b0c181fec652, type: 2}
+  _StepEmitter: {fileID: 584671276}
+  _ClickEmitter: {fileID: 584671275}
   _loggedNullDistance: 0
 --- !u!82 &584671272
 AudioSource:
@@ -2496,6 +2515,68 @@ MonoBehaviour:
   _aggression: {fileID: 2058096900}
   _echoSystem: {fileID: 1154830088}
   _soundManager: {fileID: 382551318}
+--- !u!114 &584671275
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 584671264}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a6610d2e704f1648819acc8d7460285, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioEventEmitter
+  CollisionTag: 
+  EventReference:
+    Guid:
+      Data1: 895642734
+      Data2: 1103860591
+      Data3: 1414080900
+      Data4: 500466996
+    Path: event:/Clicks
+  Event: 
+  EventPlayTrigger: 0
+  EventStopTrigger: 0
+  AllowFadeout: 1
+  TriggerOnce: 0
+  Preload: 0
+  NonRigidbodyVelocity: 0
+  Params: []
+  OverrideAttenuation: 0
+  OverrideMinDistance: -1
+  OverrideMaxDistance: -1
+--- !u!114 &584671276
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 584671264}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a6610d2e704f1648819acc8d7460285, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioEventEmitter
+  CollisionTag: 
+  EventReference:
+    Guid:
+      Data1: -1824955635
+      Data2: 1159974356
+      Data3: 1526414484
+      Data4: -1211763346
+    Path: event:/Steps
+  Event: 
+  EventPlayTrigger: 0
+  EventStopTrigger: 0
+  AllowFadeout: 1
+  TriggerOnce: 0
+  Preload: 0
+  NonRigidbodyVelocity: 0
+  Params: []
+  OverrideAttenuation: 0
+  OverrideMinDistance: -1
+  OverrideMaxDistance: -1
 --- !u!1 &592100252
 GameObject:
   m_ObjectHideFlags: 0
