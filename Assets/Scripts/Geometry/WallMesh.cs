@@ -1,11 +1,23 @@
 using UnityEngine;
 
+[ExecuteAlways]
 [RequireComponent(typeof(PolygonCollider2D))]
 [RequireComponent(typeof(MeshFilter))]
 [RequireComponent(typeof(MeshRenderer))]
 public class WallMeshFromCollider : MonoBehaviour
 {
+    [Header("UV Settings")]
+    [Tooltip("Масштаб текстуры в мировых координатах (меньше = крупнее рисунок). Также можно крутить Tiling на самом Mat_Walls.")]
+    [SerializeField] private float _uvScale = 0.25f;
+
+    private Mesh _ownedMesh;
+
     private void Awake()
+    {
+        RebuildMesh();
+    }
+
+    private void OnEnable()
     {
         RebuildMesh();
     }
@@ -14,9 +26,61 @@ public class WallMeshFromCollider : MonoBehaviour
     private void OnValidate()
     {
         if (!Application.isPlaying)
+        {
+            UnityEditor.EditorApplication.delayCall += SafeRebuildInEditor;
+        }
+    }
+
+    private void SafeRebuildInEditor()
+    {
+        if (this == null) return;
+        RebuildMesh();
+    }
+
+    private Vector2[] _lastEditorPoints;
+    private Matrix4x4 _lastLocalToWorld;
+    private float _lastUvScale;
+
+    private void Update()
+    {
+        if (Application.isPlaying) return;
+
+        var poly = GetComponent<PolygonCollider2D>();
+        if (poly == null || poly.pathCount == 0) return;
+
+        Vector2[] pts = poly.GetPath(0);
+        if (HasPointsChanged(pts) || _lastLocalToWorld != transform.localToWorldMatrix || !Mathf.Approximately(_lastUvScale, _uvScale))
+        {
             RebuildMesh();
+        }
+    }
+
+    private bool HasPointsChanged(Vector2[] current)
+    {
+        if (_lastEditorPoints == null || _lastEditorPoints.Length != current.Length)
+            return true;
+
+        for (int i = 0; i < current.Length; i++)
+        {
+            if (_lastEditorPoints[i] != current[i])
+                return true;
+        }
+        return false;
     }
 #endif
+
+    private void OnDestroy()
+    {
+        if (_ownedMesh != null)
+        {
+            if (Application.isPlaying)
+                Destroy(_ownedMesh);
+            else
+                DestroyImmediate(_ownedMesh);
+
+            _ownedMesh = null;
+        }
+    }
 
     [ContextMenu("Rebuild Mesh")]
     public void RebuildMesh()
@@ -28,6 +92,12 @@ public class WallMeshFromCollider : MonoBehaviour
         Vector2[] points = poly.GetPath(0);
         if (points.Length < 3) return;
 
+#if UNITY_EDITOR
+        _lastEditorPoints = (Vector2[])points.Clone();
+        _lastLocalToWorld = transform.localToWorldMatrix;
+        _lastUvScale = _uvScale;
+#endif
+
         // Триангуляция простого 2D-полигона (метод отсечения ушей)
         int[] indices = Triangulate(points);
         if (indices == null || indices.Length == 0) return;
@@ -35,38 +105,37 @@ public class WallMeshFromCollider : MonoBehaviour
         Vector3[] vertices = new Vector3[points.Length];
         Vector2[] uvs = new Vector2[points.Length];
 
-        // Нормализуем UV в 0..1 по bounding box, чтобы потом легко легла любая текстура
-        Bounds bounds = poly.bounds;
-        float w = Mathf.Max(0.0001f, bounds.size.x);
-        float h = Mathf.Max(0.0001f, bounds.size.y);
+        float scale = Mathf.Max(0.0001f, _uvScale);
 
+        // World-space UV: текстура ложится равномерно по всей карте без растяжений и швов на стыках сегментов
         for (int i = 0; i < points.Length; i++)
         {
             vertices[i] = new Vector3(points[i].x, points[i].y, 0f);
             Vector3 worldPt = transform.TransformPoint(points[i]);
-            uvs[i] = new Vector2(
-                Mathf.Clamp01((worldPt.x - bounds.min.x) / w),
-                Mathf.Clamp01((worldPt.y - bounds.min.y) / h)
-            );
+            uvs[i] = new Vector2(worldPt.x * scale, worldPt.y * scale);
         }
 
-        Mesh mesh = mf.sharedMesh;
-        if (mesh == null)
+        string expectedMeshName = $"WallPolygonMesh_{GetInstanceID()}";
+
+        if (_ownedMesh == null || mf.sharedMesh != _ownedMesh || _ownedMesh.name != expectedMeshName)
         {
-            mesh = new Mesh();
-            mesh.name = "WallPolygonMesh";
-            mf.sharedMesh = mesh;
+            _ownedMesh = new Mesh
+            {
+                name = expectedMeshName,
+                hideFlags = HideFlags.DontSaveInEditor | HideFlags.DontSaveInBuild
+            };
+            mf.sharedMesh = _ownedMesh;
         }
         else
         {
-            mesh.Clear();
+            _ownedMesh.Clear();
         }
 
-        mesh.vertices = vertices;
-        mesh.uv = uvs;
-        mesh.triangles = indices;
-        mesh.RecalculateNormals();
-        mesh.RecalculateBounds();
+        _ownedMesh.vertices = vertices;
+        _ownedMesh.uv = uvs;
+        _ownedMesh.triangles = indices;
+        _ownedMesh.RecalculateNormals();
+        _ownedMesh.RecalculateBounds();
     }
 
     public static int[] Triangulate(Vector2[] pts)
