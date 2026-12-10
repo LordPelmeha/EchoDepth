@@ -30,6 +30,9 @@ E:\Echo Depth
 │   │   ├── Config/             # EchoSettings, PhysicsLayers (SO)
 │   │   ├── Enemy/              # Враги и AI
 │   │   ├── Interfaces/         # IStunnable
+│   │   ├── Inventory/          # Inventory, InventoryManager
+│   │   ├── Interaction/        # IInteractable, InteractionRegistry, InteractionController, KeycardPickup, LevelExitDoor
+│   │   ├── Scenes/             # SceneNames, SafeZoneSpawnCheck
 │   │   └── Player/             # Игрок, движение, звук, тазер
 │   ├── Settings/               # URP 2D renderer, профили, Config/*.asset
 │   ├── Tests/                  # Editor/ — EditMode-тесты (WaveSelectionTests)
@@ -282,6 +285,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - [ ] Разделение шум/видимость (NoiseRadius vs VisibilityRadius).
 - [x] Кулдаун щелчка 3 с (ClickCooldown).
 - [x] Эхо-волны Слухача: испускание по пройденной дистанции (ListenerEchoSettings SO), красный цвет, фильтрация в EnemyAggression, 8+8 выбор в шейдере.
+- [x] Level exit (keycard door) + inventory: Inventory/InventoryManager, InteractionRegistry/InteractionController, KeycardPickup, LevelExitDoor, SceneNames, SafeZoneSpawnCheck.
 - [ ] Неиспользуемая цель после стана (`_postStunTarget`).
 - [ ] Главное меню.
 

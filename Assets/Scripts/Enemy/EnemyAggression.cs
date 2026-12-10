@@ -11,15 +11,19 @@ public class EnemyAggression : MonoBehaviour
     private Vector2 _lastHeardPos;
     private readonly HashSet<int> _countedWaves = new HashSet<int>();
 
+    private float _hearingRadius = float.PositiveInfinity;
+
     private bool _loggedNullAggressionSettings;
     private bool _loggedNullPhysicsLayers;
 
     public float CurrentInterest => _currentInterest;
     public Vector2 LastHeardPos => _lastHeardPos;
+    public float HearingRadius => _hearingRadius;
     public float SlowChaseThreshold => _aggressionSettings != null ? _aggressionSettings.SlowThreshold : 0f;
     public float FastChaseThreshold => _aggressionSettings != null ? _aggressionSettings.FastThreshold : 0f;
     public bool IsAggressive { get; private set; }
     public void SetAggressive(bool value) => IsAggressive = value;
+    public bool BlockByWalls => _aggressionSettings != null && _aggressionSettings.BlockByWalls;
     public float EffectiveSlowThreshold => IsAggressive ? SlowChaseThreshold * (_aggressionSettings != null ? _aggressionSettings.AggressiveMultiplier : 1f) : SlowChaseThreshold;
     public float EffectiveFastThreshold => IsAggressive ? FastChaseThreshold * (_aggressionSettings != null ? _aggressionSettings.AggressiveMultiplier : 1f) : FastChaseThreshold;
 
@@ -53,6 +57,7 @@ public class EnemyAggression : MonoBehaviour
 
             Vector2 pos = transform.position;
             float dist = Vector2.Distance(wave.Origin, pos);
+            if (dist > _hearingRadius) continue;
             if (wave.Radius < dist) continue;
 
             if (_aggressionSettings.BlockByWalls)
@@ -68,6 +73,27 @@ public class EnemyAggression : MonoBehaviour
         }
 
         _countedWaves.RemoveWhere(id => !waves.Any(w => w.Id == id));
+    }
+
+    public void SetHearingRadius(float radius)
+    {
+        _hearingRadius = radius;
+    }
+
+    public void AddInterest(float amount, Vector2 source)
+    {
+        if (_aggressionSettings == null)
+        {
+            if (!_loggedNullAggressionSettings)
+            {
+                Debug.LogError("AggressionSettings not assigned", this);
+                _loggedNullAggressionSettings = true;
+            }
+            return;
+        }
+
+        _currentInterest = Mathf.Min(_currentInterest + amount, _aggressionSettings.InterestMax);
+        _lastHeardPos = source;
     }
 
     public void ResetState()

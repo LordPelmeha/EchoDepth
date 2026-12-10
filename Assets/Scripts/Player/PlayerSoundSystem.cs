@@ -14,13 +14,16 @@ public class PlayerSoundSystem : MonoBehaviour
     [SerializeField] private StudioEventEmitter _ClickEmitter;
 
     [Header("Debug")]
-    [SerializeField] private bool _loggedNullDistance;
+    [SerializeField] private bool _loggedNullStepProfile;
+    [SerializeField] private bool _loggedNullRunProfile;
+    [SerializeField] private bool _loggedNullClickProfile;
 
     private ClickCooldown _click;
     private Vector3 _LastPosition;
     private float _AccumulatedDistance;
     private bool _stepUsable;
     private bool _runUsable;
+    private bool _clickUsable;
     private PlayerHealth _playerHealth;
 
     private void Awake()
@@ -28,17 +31,18 @@ public class PlayerSoundSystem : MonoBehaviour
         _LastPosition = transform.position;
         _click = new ClickCooldown();
         _playerHealth = GetComponent<PlayerHealth>();
-        ValidateProfile(_StepProfile, ref _stepUsable);
-        ValidateProfile(_RunProfile, ref _runUsable);
+        ValidateProfile(_StepProfile, ref _stepUsable, ref _loggedNullStepProfile);
+        ValidateProfile(_RunProfile, ref _runUsable, ref _loggedNullRunProfile);
+        ValidateProfile(_ClickProfile, ref _clickUsable, ref _loggedNullClickProfile);
     }
 
-    private void ValidateProfile(SoundProfile profile, ref bool usable)
+    private void ValidateProfile(SoundProfile profile, ref bool usable, ref bool loggedFlag)
     {
         usable = profile != null && profile.Distance > 0f;
-        if (!usable && !_loggedNullDistance)
+        if (!usable && !loggedFlag)
         {
             Debug.LogError("PlayerSoundSystem: SoundProfile не назначен или Distance <= 0 (защита от зацикливания while). Назначьте ассет профиля с Distance > 0.", this);
-            _loggedNullDistance = true;
+            loggedFlag = true;
         }
     }
 
@@ -46,6 +50,15 @@ public class PlayerSoundSystem : MonoBehaviour
     {
         if (!value.isPressed) return;
         if (_playerHealth != null && _playerHealth.IsDead) return;
+        if (_ClickProfile == null)
+        {
+            if (!_loggedNullClickProfile)
+            {
+                Debug.LogError("PlayerSoundSystem: SoundProfile не назначен или Distance <= 0 (защита от зацикливания while). Назначьте ассет профиля с Distance > 0.", this);
+                _loggedNullClickProfile = true;
+            }
+            return;
+        }
         if (_click.TryStart(_ClickProfile.CooldownSec))
         {
             if (_ClickEmitter != null) _ClickEmitter.Play();

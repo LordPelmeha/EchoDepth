@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dfdfbf0b8bf005c4dba2fd2c86b4bba0, type: 3}
+  m_Name: EcholocatorSettings
+  m_EditorClassIdentifier: Assembly-CSharp::EcholocatorSettings
+  _moveRayLength: 1
+  _avoidanceAngle: 45
+  _stuckDistance: 0.01
+  _stuckTime: 1
+  _waitTimeMin: 2
+  _waitTimeMax: 5
+  _arrivalDistance: 0.2
+  _patrolSpeed: 1.5
+  _chaseSpeed: 4.5
+  _calmClickInterval: 3
+  _alertClickInterval: 1.5
+  _calmWaveRadius: 4
+  _alertWaveRadius: 6
+  _clickWavePower: 0.7
+  _neighborInterestGain: 1
+  _damage: 1
+  _stunRestDuration: 10
+  _stunAwakeningDuration: 3
+  _stunRecoveryDuration: 5
+  _postHitWaitDuration: 2
