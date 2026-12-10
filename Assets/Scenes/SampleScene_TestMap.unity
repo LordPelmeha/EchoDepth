@@ -618,7 +618,7 @@ GameObject:
   - component: {fileID: 107908155}
   - component: {fileID: 107908154}
   - component: {fileID: 107908153}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Wall_Segment_Corridor_Exit_Bottom
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1520,7 +1520,7 @@ GameObject:
   - component: {fileID: 353712335}
   - component: {fileID: 353712334}
   - component: {fileID: 353712333}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Wall_Segment_Room3_Bottom
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -4766,7 +4766,7 @@ GameObject:
   - component: {fileID: 1187835457}
   - component: {fileID: 1187835456}
   - component: {fileID: 1187835455}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Wall_Segment_Room1_Bottom
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5524,7 +5524,7 @@ GameObject:
   - component: {fileID: 1537604238}
   - component: {fileID: 1537604237}
   - component: {fileID: 1537604236}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Wall_Segment_Corridor_Exit_Up
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -5957,7 +5957,7 @@ GameObject:
   - component: {fileID: 1779809006}
   - component: {fileID: 1779809005}
   - component: {fileID: 1779809004}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Wall_Segment_Room2_Up
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6174,7 +6174,7 @@ GameObject:
   - component: {fileID: 1976679157}
   - component: {fileID: 1976679156}
   - component: {fileID: 1976679155}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Wall_Segment_Room3_Up
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -6409,7 +6409,7 @@ GameObject:
   - component: {fileID: 1976785312}
   - component: {fileID: 1976785311}
   - component: {fileID: 1976785310}
-  m_Layer: 0
+  m_Layer: 3
   m_Name: Wall_Segment_Room2_Bottom
   m_TagString: Untagged
   m_Icon: {fileID: 0}
