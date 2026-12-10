@@ -2110,7 +2110,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2e1cbd177ced2d24188203dad66e9b96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuEchoController
-  _gameSceneName: SampleScene_TestMap
+  _gameSceneName: Level1
   _playButton: {fileID: 780599148}
   _settingsButton: {fileID: 709099295}
   _quitButton: {fileID: 1810238815}
