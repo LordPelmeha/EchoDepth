@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class PlayerHealth : MonoBehaviour
 {
@@ -98,8 +99,8 @@ public class PlayerHealth : MonoBehaviour
             if (OnDeath != null) OnDeath();
             if (Died != null) Died();
             if (OnDied != null) OnDied();
-            if (_cleanupCoroutine == null)
-                _cleanupCoroutine = StartCoroutine(DeathCleanupRoutine());
+            SceneManager.LoadScene("MainMenu");
+            return;
         }
     }
 

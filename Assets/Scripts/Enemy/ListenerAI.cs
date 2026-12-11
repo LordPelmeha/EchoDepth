@@ -487,7 +487,7 @@ public class ListenerAI : EnemyBase, IStunnable
     {
         var echo = EchoSystem.Instance;
         if (echo == null) return;
-        echo.TriggerEcho(transform.position, maxRadius, gameObject, power, new Color(1f, 0f, 0f, 1f));
+        echo.TriggerEcho(transform.position, maxRadius, gameObject, power, new Color(1f, 0f, 0f, 1f), _listenerEchoSettings.HighlightDuration);
     }
 
     public void ResetState()

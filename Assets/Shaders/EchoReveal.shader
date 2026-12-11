@@ -36,6 +36,14 @@ Shader "Echo Depth/EchoReveal"
                 float _WaveRadii[16];
                 float _WaveEnergies[16];
                 float4 _WaveColors[16];
+                int _HighlightCount;
+                float _HighlightCenters[32];
+                float _HighlightRadii[16];
+                float _HighlightDurations[16];
+                float _HighlightAges[16];
+                float _HighlightPowers[16];
+                float4 _HighlightColors[16];
+                float _EchoSpeed;
                 float _OccluderCount;
                 float _OccluderData[256];
                 float _EditMode;
@@ -145,6 +153,71 @@ Shader "Echo Depth/EchoReveal"
                     {
                         brightness = b;
                         bestColor = _WaveColors[wi];
+                    }
+                }
+
+                int highlightCount = _HighlightCount;
+                if (highlightCount < 0) highlightCount = 0;
+                if (highlightCount > 16) highlightCount = 16;
+
+                for (int hi = 0; hi < highlightCount; hi++)
+                {
+                    float2 origin = float2(_HighlightCenters[hi * 2], _HighlightCenters[hi * 2 + 1]);
+                    float radius = _HighlightRadii[hi];
+                    float duration = _HighlightDurations[hi];
+                    float age = _HighlightAges[hi];
+                    float power = _HighlightPowers[hi];
+                    float4 color = _HighlightColors[hi];
+
+                    float dist = distance(worldPosXY, origin);
+                    if (dist > radius) continue;
+                    if (_EchoSpeed <= 0.0) continue;
+                    float hitTime = dist / _EchoSpeed;
+                    if (age < hitTime) continue;
+                    if (age >= duration) continue;
+                    if (duration <= 0.0) continue;
+                    half b = (half)(power * (1.0 - age / duration));
+
+                    float2 O = origin;
+                    float2 D = worldPosXY - O;
+                    float invDx = abs(D.x) > 0.0001 ? 1.0 / D.x : 1e10;
+                    float invDy = abs(D.y) > 0.0001 ? 1.0 / D.y : 1e10;
+
+                    bool occluded = false;
+                    for (int w = 0; w < occluderCount; w++)
+                    {
+                        float cx = _OccluderData[w * 4];
+                        float cy = _OccluderData[w * 4 + 1];
+                        float hx = _OccluderData[w * 4 + 2];
+                        float hy = _OccluderData[w * 4 + 3];
+
+                        float2 mn = float2(cx - hx, cy - hy);
+                        float2 mx = float2(cx + hx, cy + hy);
+
+                        if (worldPosXY.x >= mn.x && worldPosXY.x <= mx.x &&
+                            worldPosXY.y >= mn.y && worldPosXY.y <= mx.y)
+                        {
+                            continue;
+                        }
+
+                        float2 t1 = (mn - O) * float2(invDx, invDy);
+                        float2 t2 = (mx - O) * float2(invDx, invDy);
+                        float2 tmin2 = min(t1, t2);
+                        float2 tmax2 = max(t1, t2);
+                        float tmin = max(tmin2.x, tmin2.y);
+                        float tmax = min(tmax2.x, tmax2.y);
+
+                        if (tmax >= 0.0 && tmin < tmax && tmin > 0.001 && tmax < 1.0)
+                        {
+                            occluded = true;
+                            break;
+                        }
+                    }
+
+                    if (!occluded && b > brightness)
+                    {
+                        brightness = b;
+                        bestColor = color;
                     }
                 }
 

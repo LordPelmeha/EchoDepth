@@ -293,7 +293,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         var echo = EchoSystem.Instance;
         if (echo != null)
         {
-            echo.TriggerEcho(transform.position, waveRadius, gameObject, _settings.ClickWavePower, Color.red);
+            echo.TriggerEcho(transform.position, waveRadius, gameObject, _settings.ClickWavePower, Color.red, _settings.HighlightDuration);
         }
 
         float playerDistance = Vector2.Distance(transform.position, playerPos);

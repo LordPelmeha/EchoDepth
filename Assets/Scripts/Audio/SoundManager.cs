@@ -43,12 +43,12 @@ public class SoundManager : MonoBehaviour
         }
     }
 
-    public void EmitSound(SoundProfile profile, Vector3 position, GameObject source, SoundType type, bool createEchoWave)
+    public void EmitSound(SoundProfile profile, Vector3 position, GameObject source, SoundType type, bool createEchoWave, float highlightDuration)
     {
-        EmitSoundInternal(profile.Clip, position, profile.MaxRadius, profile.Volume, type, source, profile.Volume, createEchoWave);
+        EmitSoundInternal(profile.Clip, position, profile.MaxRadius, profile.Volume, type, source, profile.Volume, createEchoWave, highlightDuration);
     }
 
-    private void EmitSoundInternal(AudioClip clip, Vector3 position, float radius, float loudness, SoundType type, GameObject source, float volume, bool createEchoWave)
+    private void EmitSoundInternal(AudioClip clip, Vector3 position, float radius, float loudness, SoundType type, GameObject source, float volume, bool createEchoWave, float highlightDuration)
     {
         if (clip != null && _audioSources != null && _audioSources.Count > 0)
         {
@@ -90,7 +90,7 @@ public class SoundManager : MonoBehaviour
             EchoSystem echo = EchoSystem.Instance;
             if (echo != null)
             {
-                echo.TriggerEcho((Vector2)position, radius, source, 1f, new Color(0f, 0f, 0f, 0f));
+                echo.TriggerEcho((Vector2)position, radius, source, 1f, new Color(0f, 0f, 0f, 0f), highlightDuration);
             }
         }
 

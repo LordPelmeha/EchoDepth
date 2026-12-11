@@ -137,7 +137,7 @@ public class Taser : MonoBehaviour
             }
             else
             {
-                sm.EmitSound(_taserSettings.ShotProfile, transform.position, gameObject, SoundType.Taser, _taserSettings.CreateEchoWave);
+                sm.EmitSound(_taserSettings.ShotProfile, transform.position, gameObject, SoundType.Taser, _taserSettings.CreateEchoWave, _taserSettings.ShotProfile.HighlightDuration);
             }
         }
 

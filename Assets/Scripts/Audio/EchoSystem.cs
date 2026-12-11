@@ -26,6 +26,18 @@ public class EchoSystem : MonoBehaviour
     private int _nextWaveId;
     public IReadOnlyList<WaveFront> GetActiveWaves() => _fronts.AsReadOnly();
 
+    private readonly List<EchoHighlight> _highlights = new List<EchoHighlight>();
+    private int _nextHighlightId;
+
+    private readonly EchoHighlight[] _selectedHighlightsForShader = new EchoHighlight[16];
+
+    private readonly float[] _highlightCenters = new float[32];
+    private readonly float[] _highlightRadii = new float[16];
+    private readonly float[] _highlightDurations = new float[16];
+    private readonly float[] _highlightAges = new float[16];
+    private readonly float[] _highlightPowers = new float[16];
+    private readonly Vector4[] _highlightColors = new Vector4[16];
+
     private readonly float[] _occluderData = new float[256];
     private int _occluderCount;
 
@@ -40,6 +52,8 @@ public class EchoSystem : MonoBehaviour
     private Vector3[] _ringPoints;
 
     private bool _loggedNullSettings;
+    private bool _loggedNullEchoSpeed;
+    private readonly HashSet<int> _loggedInvalidHighlightOwners = new HashSet<int>();
 
     private void Awake()
     {
@@ -88,6 +102,8 @@ public class EchoSystem : MonoBehaviour
         }
 
         Shader.SetGlobalFloat("_EditMode", Application.isPlaying ? 0f : 1f);
+
+        Shader.SetGlobalInt("_HighlightCount", 0);
     }
 
     private void OnEnable()
@@ -103,6 +119,16 @@ public class EchoSystem : MonoBehaviour
         }
     }
 
+    private void OnDisable()
+    {
+        Shader.SetGlobalInt("_HighlightCount", 0);
+    }
+
+    private void OnDestroy()
+    {
+        Shader.SetGlobalInt("_HighlightCount", 0);
+    }
+
     private void Update()
     {
         if (Instance == null) Instance = this;
@@ -111,6 +137,7 @@ public class EchoSystem : MonoBehaviour
         if (!Application.isPlaying)
         {
             Shader.SetGlobalInt("_WaveCount", 0);
+            Shader.SetGlobalInt("_HighlightCount", 0);
             Shader.SetGlobalFloat("_OccluderCount", 0f);
             return;
         }
@@ -132,6 +159,8 @@ public class EchoSystem : MonoBehaviour
                 _fronts.RemoveAt(i);
             }
         }
+
+        RemoveExpiredHighlights(_highlights, dt);
 
         _occluderCount = 0;
         int dataIdx = 0;
@@ -185,6 +214,22 @@ public class EchoSystem : MonoBehaviour
             }
         }
 
+        int highlightCount = SelectHighlightsForShader(_highlights, _selectedHighlightsForShader);
+        for (int i = 0; i < highlightCount; i++)
+        {
+            _highlightCenters[i * 2] = _selectedHighlightsForShader[i].Origin.x;
+            _highlightCenters[i * 2 + 1] = _selectedHighlightsForShader[i].Origin.y;
+            _highlightRadii[i] = _selectedHighlightsForShader[i].MaxRadius;
+            _highlightDurations[i] = _selectedHighlightsForShader[i].HighlightDuration;
+            _highlightAges[i] = _selectedHighlightsForShader[i].Age;
+            _highlightPowers[i] = _selectedHighlightsForShader[i].Power;
+            _highlightColors[i] = _selectedHighlightsForShader[i].Color;
+        }
+        for (int i = highlightCount; i < 16; i++)
+        {
+            _highlightColors[i] = Vector4.zero;
+        }
+
         int count = SelectForShader(_fronts, _selectedForShader);
         for (int i = 0; i < count; i++)
         {
@@ -205,6 +250,15 @@ public class EchoSystem : MonoBehaviour
         Shader.SetGlobalVectorArray("_WaveColors", _waveColors);
         Shader.SetGlobalFloat("_OccluderCount", _occluderCount);
         Shader.SetGlobalFloatArray("_OccluderData", _occluderData);
+
+        Shader.SetGlobalInt("_HighlightCount", highlightCount);
+        Shader.SetGlobalFloatArray("_HighlightCenters", _highlightCenters);
+        Shader.SetGlobalFloatArray("_HighlightRadii", _highlightRadii);
+        Shader.SetGlobalFloatArray("_HighlightDurations", _highlightDurations);
+        Shader.SetGlobalFloatArray("_HighlightAges", _highlightAges);
+        Shader.SetGlobalFloatArray("_HighlightPowers", _highlightPowers);
+        Shader.SetGlobalVectorArray("_HighlightColors", _highlightColors);
+        Shader.SetGlobalFloat("_EchoSpeed", _echoSettings.EchoSpeed);
     }
 
     public static int SelectForShader(IReadOnlyList<WaveFront> src, WaveFront[] dst)
@@ -273,7 +327,7 @@ public class EchoSystem : MonoBehaviour
         return result;
     }
 
-    public void TriggerEcho(Vector2 origin, float maxRadius, GameObject owner, float power, Color color)
+    public void TriggerEcho(Vector2 origin, float maxRadius, GameObject owner, float power, Color color, float highlightDuration)
     {
         if (_echoSettings == null || !enabled) return;
         WaveFront f = new WaveFront
@@ -291,6 +345,46 @@ public class EchoSystem : MonoBehaviour
             IsPlayerWave = (owner != null && _Player != null && owner == _Player.gameObject)
         };
         _fronts.Add(f);
+
+        // Highlight checks
+        if (_echoSettings.EchoSpeed <= 0f)
+        {
+            if (!_loggedNullEchoSpeed)
+            {
+                Debug.LogError("EchoSpeed <= 0", this);
+                _loggedNullEchoSpeed = true;
+            }
+            return;
+        }
+
+        if (!ShouldCreateHighlight(highlightDuration, _echoSettings.EchoSpeed))
+        {
+            return;
+        }
+
+        if (!IsHighlightDurationValid(highlightDuration, maxRadius, _echoSettings.EchoSpeed))
+        {
+            int key = owner != null ? owner.GetInstanceID() : 0;
+            if (!_loggedInvalidHighlightOwners.Contains(key))
+            {
+                _loggedInvalidHighlightOwners.Add(key);
+                string ownerName = owner != null ? owner.name : "null";
+                Debug.LogWarning($"HighlightDuration {highlightDuration} < MaxRadius/EchoSpeed ({maxRadius / _echoSettings.EchoSpeed}) for owner {ownerName}", this);
+            }
+        }
+
+        EchoHighlight h = new EchoHighlight
+        {
+            Id = Interlocked.Increment(ref _nextHighlightId),
+            Origin = origin,
+            MaxRadius = maxRadius,
+            HighlightDuration = highlightDuration,
+            Power = Mathf.Clamp01(power),
+            Age = 0f,
+            Color = color,
+            IsPlayerWave = (owner != null && _Player != null && owner == _Player.gameObject)
+        };
+        _highlights.Add(h);
     }
 
     public static bool IsPlayerWave(WaveFront wave)
@@ -298,10 +392,105 @@ public class EchoSystem : MonoBehaviour
         return wave != null && wave.IsPlayerWave;
     }
 
+    public static bool ShouldCreateHighlight(float highlightDuration, float echoSpeed)
+    {
+        if (highlightDuration <= 0f) return false;
+        if (echoSpeed <= 0f) return false;
+        return true;
+    }
+
+    public static void RemoveExpiredHighlights(List<EchoHighlight> src, float dt)
+    {
+        if (src == null) return;
+        for (int i = src.Count - 1; i >= 0; i--)
+        {
+            var h = src[i];
+            if (h == null)
+            {
+                src.RemoveAt(i);
+                continue;
+            }
+            h.Age += dt;
+            if (h.Age >= h.HighlightDuration)
+            {
+                src.RemoveAt(i);
+            }
+        }
+    }
+
+    public static bool IsHighlightDurationValid(float highlightDuration, float maxRadius, float echoSpeed)
+    {
+        if (echoSpeed <= 0f) return false;
+        return highlightDuration >= maxRadius / echoSpeed;
+    }
+
+    public static int SelectHighlightsForShader(IReadOnlyList<EchoHighlight> src, EchoHighlight[] dst)
+    {
+        if (src == null || dst == null || dst.Length == 0) return 0;
+        int k = dst.Length;
+        int playerCap = Mathf.Min(8, k);
+        int enemyCap = Mathf.Min(8, k - playerCap);
+        if (enemyCap < 0) enemyCap = 0;
+
+        var playerHighlights = new List<EchoHighlight>();
+        var enemyHighlights = new List<EchoHighlight>();
+        for (int i = 0; i < src.Count; i++)
+        {
+            var h = src[i];
+            if (h == null) continue;
+            if (h.IsPlayerWave) playerHighlights.Add(h);
+            else enemyHighlights.Add(h);
+        }
+
+        var selPlayer = SelectNewestHighlight(playerHighlights, playerCap);
+        var selEnemy = SelectNewestHighlight(enemyHighlights, enemyCap);
+
+        int idx = 0;
+        for (int i = 0; i < selPlayer.Count && idx < k; i++) dst[idx++] = selPlayer[i];
+        for (int i = 0; i < selEnemy.Count && idx < k; i++) dst[idx++] = selEnemy[i];
+
+        for (int i = 1; i < idx; i++)
+        {
+            EchoHighlight key = dst[i];
+            int j = i - 1;
+            while (j >= 0 && dst[j].Id > key.Id)
+            {
+                dst[j + 1] = dst[j];
+                j--;
+            }
+            dst[j + 1] = key;
+        }
+
+        return idx;
+    }
+
+    private static List<EchoHighlight> SelectNewestHighlight(List<EchoHighlight> src, int cap)
+    {
+        var result = new List<EchoHighlight>();
+        if (cap <= 0 || src.Count == 0) return result;
+
+        for (int i = 0; i < src.Count; i++)
+        {
+            result.Add(src[i]);
+            if (result.Count > cap)
+            {
+                int minIdx = 0;
+                for (int m = 1; m < result.Count; m++)
+                {
+                    if (result[m].Id < result[minIdx].Id) minIdx = m;
+                }
+                result.RemoveAt(minIdx);
+            }
+        }
+        return result;
+    }
+
     public void ClearAllWaves()
     {
         _fronts.Clear();
         _nextWaveId = 0;
+        _highlights.Clear();
+        _nextHighlightId = 0;
         for (int i = 0; i < _segments.Count; i++)
         {
             if (_segments[i] != null)
@@ -311,5 +500,6 @@ public class EchoSystem : MonoBehaviour
             }
         }
         Shader.SetGlobalInt("_WaveCount", 0);
+        Shader.SetGlobalInt("_HighlightCount", 0);
     }
 }

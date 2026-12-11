@@ -16,6 +16,7 @@ public class EcholocatorSettings : EnemyBaseSettings
     [SerializeField] private float _stunAwakeningDuration;
     [SerializeField] private float _stunRecoveryDuration;
     [SerializeField] private float _postHitWaitDuration;
+    [SerializeField] private float _highlightDuration = 2f;
 
     public float PatrolSpeed => _patrolSpeed;
     public float ChaseSpeed => _chaseSpeed;
@@ -30,4 +31,5 @@ public class EcholocatorSettings : EnemyBaseSettings
     public float StunAwakeningDuration => _stunAwakeningDuration;
     public float StunRecoveryDuration => _stunRecoveryDuration;
     public float PostHitWaitDuration => _postHitWaitDuration;
+    public float HighlightDuration => _highlightDuration;
 }
