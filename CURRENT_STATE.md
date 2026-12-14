@@ -104,11 +104,11 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - Параметры `_EchoSpeed`, `RingWidth`, `RingPointCount`, `MaxRingSegments` берутся из `EchoSettings` SO; ссылка `_Player`.
 - Список `WaveFront` (активные фронты), `_nextWaveId`.
 - Массивы окклюдеров `_occluderData[256]` (64 AABB), `_occluderCount`.
-- Пул `LineRenderer` (до `MaxRingSegments` из SO, по умолчанию 96; `RingPointCount` из SO, по умолчанию 64), создаётся в `Awake` только в Play Mode.
+- Пул `LineRenderer` (до `MaxRingSegments` из SO, по умолчанию 96; `RingPointCount` из SO, по умолчанию 64), создаётся в `Awake` только в Play Mode. `MaxRingSegments` — общий пул рендереров дуг всех волн (не лимит волн): сначала главные дуги от новейших волн к старейшим, затем дополнительные дуги в том же порядке; самые старые теряют кольцо первыми.
 - `Update()`:
   - Обновляет каждый фронт: `Age += dt`, `Radius += speed*dt`, `Energy = Clamp01(1 - Age/LifeTime)`, `LifeTime = MaxRadius/speed`; удаляет при `Energy <= 0`.
   - Собирает окклюдеры: все `Collider2D` со `SpriteRenderer`, материал которых использует шейдер `Echo Depth/EchoReveal`; исключает объекты с `EnemyBase`/`ListenerAI` и имена, содержащие "Enemy".
-  - Активирует `min(fronts, segments)` колец (LineRenderer, кольцо из RingPointCount точек, альфа/толщина ~ Energy).
+  - Рисует кольца дугами: видимость точек считается по источнику A (рёбра полигонов стен из снимка `WallPolygonProvider`, двухступенчатое отсечение по AABB коллайдера и ребра; источник внутри коллайдера по правилу чётности — коллайдер пропускается) плюс источник B (спрайтовые AABB, slab-тест); затем хордный проход по источнику A гасит обе точки пары при пересечении хорды стеной. Видимость кэшируется по волнам между главным и дополнительным проходами выдачи рендереров. Полная окружность — один рендерер с `loop`, дуги короче 2 точек не рисуются. Заливка/подсветка шейдера по-прежнему только источник B — временное расхождение «кольцо оборвано, заливка за стеной светится» ожидаемо.
   - В шейдер передаёт 16 самых новых фронтов (по `Id`) через `SelectForShader`.
 - `TriggerEcho(float maxRadius)` — создаёт новый `WaveFront`; no-op при `_echoSettings == null` или отключённом компоненте (ошибка залогирована в `Awake`).
 - Публичный `GetActiveWaves()`.

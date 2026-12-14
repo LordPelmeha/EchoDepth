@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 using System.Collections.Generic;
 using System.Threading;
 
@@ -50,6 +51,16 @@ public class EchoSystem : MonoBehaviour
     private readonly Vector4[] _waveColors = new Vector4[16];
 
     private Vector3[] _ringPoints;
+    private bool[] _radialVisibility;
+    private bool[] _chordHidden;
+    private bool[] _visibilityCache;
+    private int[] _waveCacheRows;
+    private bool[] _sourceInsideColliders;
+    private int[] _runStarts;
+    private int[] _runLengths;
+
+    private const float DirectionEpsilon = 0.0001f;
+    private const float InverseFallback = 1e10f;
 
     private bool _loggedNullSettings;
     private bool _loggedNullEchoSpeed;
@@ -76,10 +87,13 @@ public class EchoSystem : MonoBehaviour
         mat = new Material(sh);
         mat.color = Color.white;
 
-        _ringPoints = new Vector3[_echoSettings.RingPointCount];
+        AllocateRingBuffers(
+            Mathf.Max(0, _echoSettings.RingPointCount),
+            Mathf.Max(0, _echoSettings.MaxRingSegments));
 
         if (Application.isPlaying)
         {
+            WallPolygonProvider.Capture();
             for (int i = 0; i < _echoSettings.MaxRingSegments; i++)
             {
                 GameObject go = new GameObject("EchoSegment_" + i);
@@ -109,6 +123,12 @@ public class EchoSystem : MonoBehaviour
     private void OnEnable()
     {
         Shader.SetGlobalFloat("_EditMode", Application.isPlaying ? 0f : 1f);
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (Application.isPlaying) WallPolygonProvider.Capture();
     }
 
     private void OnValidate()
@@ -122,11 +142,13 @@ public class EchoSystem : MonoBehaviour
     private void OnDisable()
     {
         Shader.SetGlobalInt("_HighlightCount", 0);
+        SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
     private void OnDestroy()
     {
         Shader.SetGlobalInt("_HighlightCount", 0);
+        SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
     private void Update()
@@ -182,37 +204,7 @@ public class EchoSystem : MonoBehaviour
         }
         _occluderCount = dataIdx / 4;
 
-        int ringPointCount = _echoSettings.RingPointCount;
-        int activeSegments = Mathf.Min(_fronts.Count, _segments.Count);
-        for (int s = 0; s < _segments.Count; s++)
-        {
-            if (s < activeSegments)
-            {
-                WaveFront f = _fronts[s];
-                LineRenderer lr = _segments[s];
-                lr.positionCount = ringPointCount;
-                for (int i = 0; i < ringPointCount; i++)
-                {
-                    float angle = i * Mathf.PI * 2f / ringPointCount;
-                    _ringPoints[i] = f.Origin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * f.Radius;
-                }
-                lr.SetPositions(_ringPoints);
-                float e = Mathf.Clamp01(f.Energy);
-                Color col = f.Color.a > 0.5f ? f.Color : Color.white;
-                col.a = e;
-                lr.startColor = col;
-                lr.endColor = col;
-                float w = _echoSettings.RingWidth * Mathf.Clamp(e, 0.1f, 1f);
-                lr.startWidth = w;
-                lr.endWidth = w;
-                lr.gameObject.SetActive(true);
-            }
-            else
-            {
-                _segments[s].positionCount = 0;
-                _segments[s].gameObject.SetActive(false);
-            }
-        }
+        UpdateRingRenderers();
 
         int highlightCount = SelectHighlightsForShader(_highlights, _selectedHighlightsForShader);
         for (int i = 0; i < highlightCount; i++)
@@ -259,6 +251,336 @@ public class EchoSystem : MonoBehaviour
         Shader.SetGlobalFloatArray("_HighlightPowers", _highlightPowers);
         Shader.SetGlobalVectorArray("_HighlightColors", _highlightColors);
         Shader.SetGlobalFloat("_EchoSpeed", _echoSettings.EchoSpeed);
+    }
+
+    private void AllocateRingBuffers(int ringPointCount, int poolSize)
+    {
+        _ringPoints = new Vector3[ringPointCount];
+        _radialVisibility = new bool[ringPointCount];
+        _chordHidden = new bool[ringPointCount];
+        _visibilityCache = new bool[poolSize * ringPointCount];
+        _waveCacheRows = new int[64];
+        for (int i = 0; i < _waveCacheRows.Length; i++) _waveCacheRows[i] = -1;
+        _sourceInsideColliders = new bool[64];
+        _runStarts = new int[ringPointCount];
+        _runLengths = new int[ringPointCount];
+    }
+
+    private void EnsureWaveCacheRows(int count)
+    {
+        if (_waveCacheRows == null)
+        {
+            _waveCacheRows = new int[Mathf.Max(count, 64)];
+            for (int i = 0; i < _waveCacheRows.Length; i++) _waveCacheRows[i] = -1;
+            return;
+        }
+        if (_waveCacheRows.Length < count)
+        {
+            int oldLength = _waveCacheRows.Length;
+            System.Array.Resize(ref _waveCacheRows, Mathf.Max(count, oldLength * 2));
+            for (int i = oldLength; i < _waveCacheRows.Length; i++) _waveCacheRows[i] = -1;
+        }
+    }
+
+    private void EnsureSourceInsideCapacity(int count)
+    {
+        if (_sourceInsideColliders == null)
+        {
+            _sourceInsideColliders = new bool[Mathf.Max(count, 1)];
+        }
+        else if (_sourceInsideColliders.Length < count)
+        {
+            System.Array.Resize(ref _sourceInsideColliders, count);
+        }
+    }
+
+    private void UpdateRingRenderers()
+    {
+        int ringPointCount = _echoSettings.RingPointCount;
+        if (ringPointCount <= 0 || _segments.Count == 0)
+        {
+            DisableSegmentsFrom(0);
+            return;
+        }
+        if (_ringPoints == null || _ringPoints.Length != ringPointCount ||
+            _visibilityCache == null || _radialVisibility == null || _chordHidden == null ||
+            _runStarts == null || _runLengths == null)
+        {
+            AllocateRingBuffers(ringPointCount, Mathf.Max(0, _echoSettings.MaxRingSegments));
+        }
+
+        int rowLimit = Mathf.Min(_segments.Count, _visibilityCache.Length / ringPointCount);
+        EnsureWaveCacheRows(_fronts.Count);
+        for (int i = 0; i < _fronts.Count; i++) _waveCacheRows[i] = -1;
+
+        int rendererIdx = 0;
+        int cacheRowsUsed = 0;
+
+        // Проход 1: от новейших волн к старейшим — по одному рендереру каждой
+        // волне под самую длинную дугу. Видимость считается здесь один раз
+        // и сохраняется в кэш по волнам.
+        for (int wi = _fronts.Count - 1; wi >= 0 && rendererIdx < _segments.Count; wi--)
+        {
+            if (cacheRowsUsed >= rowLimit) break;
+            WaveFront f = _fronts[wi];
+            if (f == null) continue;
+
+            ComputeWaveVisibility(f, cacheRowsUsed);
+            _waveCacheRows[wi] = cacheRowsUsed;
+            cacheRowsUsed++;
+
+            int runCount = BuildVisibleRunsCore(
+                _visibilityCache, cacheRowsUsed - 1, ringPointCount,
+                _runStarts, _runLengths, ringPointCount);
+            int mainRun = FindMainRun(runCount);
+            if (mainRun >= 0)
+            {
+                DrawRun(f, _segments[rendererIdx++],
+                    _runStarts[mainRun], _runLengths[mainRun], ringPointCount);
+            }
+        }
+
+        // Проход 2: дополнительные дуги, снова от новейших к старейшим.
+        // Только кэш видимости — радиальная и хордная проверки не повторяются.
+        for (int wi = _fronts.Count - 1; wi >= 0 && rendererIdx < _segments.Count; wi--)
+        {
+            int row = wi < _waveCacheRows.Length ? _waveCacheRows[wi] : -1;
+            if (row < 0) continue;
+            WaveFront f = _fronts[wi];
+            if (f == null) continue;
+
+            int runCount = BuildVisibleRunsCore(
+                _visibilityCache, row, ringPointCount,
+                _runStarts, _runLengths, ringPointCount);
+            int mainRun = FindMainRun(runCount);
+            for (int r = 0; r < runCount && rendererIdx < _segments.Count; r++)
+            {
+                if (r == mainRun) continue;
+                if (_runLengths[r] < 2) continue;
+                DrawRun(f, _segments[rendererIdx++],
+                    _runStarts[r], _runLengths[r], ringPointCount);
+            }
+        }
+
+        DisableSegmentsFrom(rendererIdx);
+    }
+
+    private int FindMainRun(int runCount)
+    {
+        int best = -1;
+        int bestLength = 1;
+        for (int r = 0; r < runCount; r++)
+        {
+            if (_runLengths[r] > bestLength)
+            {
+                bestLength = _runLengths[r];
+                best = r;
+            }
+        }
+        return best;
+    }
+
+    private void DrawRun(WaveFront f, LineRenderer lr, int start, int length, int ringPointCount)
+    {
+        for (int k = 0; k < length; k++)
+        {
+            int idx = (start + k) % ringPointCount;
+            float angle = idx * Mathf.PI * 2f / ringPointCount;
+            _ringPoints[k] = f.Origin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * f.Radius;
+        }
+        lr.positionCount = length;
+        for (int k = 0; k < length; k++)
+        {
+            lr.SetPosition(k, _ringPoints[k]);
+        }
+        lr.loop = length == ringPointCount;
+        float e = Mathf.Clamp01(f.Energy);
+        Color col = f.Color.a > 0.5f ? f.Color : Color.white;
+        col.a = e;
+        lr.startColor = col;
+        lr.endColor = col;
+        float w = _echoSettings.RingWidth * Mathf.Clamp(e, 0.1f, 1f);
+        lr.startWidth = w;
+        lr.endWidth = w;
+        lr.gameObject.SetActive(true);
+    }
+
+    private void DisableSegmentsFrom(int start)
+    {
+        for (int s = start; s < _segments.Count; s++)
+        {
+            if (_segments[s] != null)
+            {
+                _segments[s].positionCount = 0;
+                _segments[s].gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private void ComputeWaveVisibility(WaveFront f, int cacheRow)
+    {
+        int ringPointCount = _echoSettings.RingPointCount;
+        float[] edges = WallPolygonProvider.Edges;
+        float[] edgeAabbs = WallPolygonProvider.EdgeAabbs;
+        float[] colliderAabbs = WallPolygonProvider.ColliderAabbs;
+        int[] colliderEdgeStarts = WallPolygonProvider.ColliderEdgeStarts;
+        int colliderCount = WallPolygonProvider.ColliderCount;
+
+        EnsureSourceInsideCapacity(colliderCount);
+        for (int c = 0; c < colliderCount; c++)
+        {
+            if (c + 1 >= colliderEdgeStarts.Length) break;
+            _sourceInsideColliders[c] = WallPolygonProvider.SourceInsideCollider(
+                f.Origin, edges, colliderEdgeStarts[c], colliderEdgeStarts[c + 1]);
+        }
+
+        for (int i = 0; i < ringPointCount; i++)
+        {
+            float angle = i * Mathf.PI * 2f / ringPointCount;
+            _ringPoints[i] = f.Origin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * f.Radius;
+        }
+
+        for (int i = 0; i < ringPointCount; i++)
+        {
+            Vector2 point = _ringPoints[i];
+            bool blockedByWalls = WallPolygonProvider.IsSegmentBlockedByPolygons(
+                f.Origin, point, f.Origin, WallPolygonProvider.SourceEpsilon,
+                edges, edgeAabbs, colliderAabbs, colliderEdgeStarts, colliderCount,
+                _sourceInsideColliders);
+            bool blockedBySprites = IsSegmentBlockedBySpriteAabbs(
+                f.Origin, point, _occluderData, _occluderCount);
+            _radialVisibility[i] = !blockedByWalls && !blockedBySprites;
+        }
+
+        for (int i = 0; i < ringPointCount; i++) _chordHidden[i] = false;
+        for (int i = 0; i < ringPointCount; i++)
+        {
+            int j = (i + 1) % ringPointCount;
+            if (!_radialVisibility[i] && !_radialVisibility[j]) continue;
+            Vector2 a = _ringPoints[i];
+            Vector2 b = _ringPoints[j];
+            if (WallPolygonProvider.IsSegmentBlockedByPolygons(
+                    a, b, f.Origin, 0f,
+                    edges, edgeAabbs, colliderAabbs, colliderEdgeStarts, colliderCount,
+                    _sourceInsideColliders))
+            {
+                _chordHidden[i] = true;
+                _chordHidden[j] = true;
+            }
+        }
+
+        int rowOffset = cacheRow * ringPointCount;
+        for (int i = 0; i < ringPointCount; i++)
+        {
+            _visibilityCache[rowOffset + i] = _radialVisibility[i] && !_chordHidden[i];
+        }
+    }
+
+    /// <summary>
+    /// Источник B (спрайтовые окклюдеры, _occluderData = центр+полуразмер на
+    /// окклюдер): существующий slab-тест отрезка источник→точка. Окклюдер,
+    /// содержащий источник волны, пропускается целиком. Точка скрыта, если
+    /// вход в AABB по параметру t лежит строго между источником и точкой.
+    /// </summary>
+    public static bool IsSegmentBlockedBySpriteAabbs(Vector2 origin, Vector2 point,
+        float[] occluderData, int occluderCount)
+    {
+        if (occluderData == null) return false;
+        int count = Mathf.Clamp(occluderCount, 0, occluderData.Length / 4);
+
+        float dx = point.x - origin.x;
+        float dy = point.y - origin.y;
+        if (dx == 0f && dy == 0f) return false;
+        float invDx = Mathf.Abs(dx) > DirectionEpsilon ? 1f / dx : InverseFallback;
+        float invDy = Mathf.Abs(dy) > DirectionEpsilon ? 1f / dy : InverseFallback;
+
+        for (int w = 0; w < count; w++)
+        {
+            int i = w * 4;
+            float minX = occluderData[i] - occluderData[i + 2];
+            float minY = occluderData[i + 1] - occluderData[i + 3];
+            float maxX = occluderData[i] + occluderData[i + 2];
+            float maxY = occluderData[i + 1] + occluderData[i + 3];
+
+            if (origin.x >= minX && origin.x <= maxX &&
+                origin.y >= minY && origin.y <= maxY)
+                continue;
+
+            float t1x = (minX - origin.x) * invDx;
+            float t2x = (maxX - origin.x) * invDx;
+            float t1y = (minY - origin.y) * invDy;
+            float t2y = (maxY - origin.y) * invDy;
+            float tMin = Mathf.Max(Mathf.Min(t1x, t2x), Mathf.Min(t1y, t2y));
+            float tMax = Mathf.Min(Mathf.Max(t1x, t2x), Mathf.Max(t1y, t2y));
+
+            if (tMin < tMax && tMin > WallPolygonProvider.SourceEpsilon && tMin < 1f)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Контракт разбиения на дуги: обход начинается с самой первой по
+    /// возрастанию индекса видимой точки, у которой предыдущая по кругу
+    /// невидима (все видимы — начало 0; видимых нет — 0 дуг). Дуга —
+    /// (старт, длина) с индексами по модулю числа точек, заворот через
+    /// конец массива отдельной записью не выделяется.
+    /// </summary>
+    public static int BuildVisibleRuns(bool[] visible, int count, int[] starts, int[] lengths)
+    {
+        return BuildVisibleRunsCore(visible, 0, count, starts, lengths, count);
+    }
+
+    private static int BuildVisibleRunsCore(bool[] visible, int rowIndex, int count,
+        int[] starts, int[] lengths, int expectedCount)
+    {
+        if (visible == null || starts == null || lengths == null) return 0;
+        if (count <= 0 || expectedCount <= 0) return 0;
+        int offset = rowIndex * expectedCount;
+        if (offset < 0 || offset + count > visible.Length) return 0;
+
+        int cap = Mathf.Min(starts.Length, lengths.Length);
+        if (cap == 0) return 0;
+
+        bool anyVisible = false;
+        for (int i = 0; i < count; i++)
+        {
+            if (visible[offset + i]) { anyVisible = true; break; }
+        }
+        if (!anyVisible) return 0;
+
+        int startIdx = -1;
+        for (int i = 0; i < count; i++)
+        {
+            int prev = (i - 1 + count) % count;
+            if (visible[offset + i] && !visible[offset + prev])
+            {
+                startIdx = i;
+                break;
+            }
+        }
+        if (startIdx < 0) startIdx = 0;
+
+        int runs = 0;
+        int visited = 0;
+        while (visited < count && runs < cap)
+        {
+            while (visited < count && !visible[offset + (startIdx + visited) % count])
+                visited++;
+            if (visited >= count) break;
+
+            int runStart = (startIdx + visited) % count;
+            int runLength = 0;
+            while (visited < count && visible[offset + (startIdx + visited) % count])
+            {
+                runLength++;
+                visited++;
+            }
+            starts[runs] = runStart;
+            lengths[runs] = runLength;
+            runs++;
+        }
+        return runs;
     }
 
     public static int SelectForShader(IReadOnlyList<WaveFront> src, WaveFront[] dst)
