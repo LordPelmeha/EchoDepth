@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EchoSettings
   _echoSpeed: 5
   _ringWidth: 0.2
-  _ringPointCount: 64
+  _ringPointCount: 264
   _maxRingSegments: 96
