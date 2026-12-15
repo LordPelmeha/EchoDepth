@@ -161,6 +161,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - Движение: `MoveTowards(target, speed)` ... raycast по `PhysicsLayers.WallMask`.
 - Обнаружение застревания: если смещение < `StuckDistance` дольше `StuckTime` → `IsStuck`.
 - `ClearStuck()`.
+- Видимость врага (решение лида А/Б): «свои волны врага не открывают его; в уже открытом окне (после чужой волны/подсветки) собственная волна врага может добавлять яркости». `EnemyBase` каждый кадр ставит `_SpriteRenderer.enabled` по чужим волнам/highlights из отбора `EchoSystem` для шейдера (8 newest player + 8 newest enemy) с CPU-рейкастом стен по `PhysicsLayers.WallMask` (`UpdateVisibility`, чистые предикаты `WaveTouchesEnemy`/`HighlightTouchesEnemy`); в Play Mode враг стартует тёмным (`Awake` выключает рендерер, Scene View не меняется). Следствия: собственная волна в открытом окне добавляет яркости (шейдерный max), но окно сама не открывает; окружение за полигональной стеной по-прежнему подсвечивается шейдером, враг при этом не открывается; в `SampleScene_TestMap` большинство `Wall_Segment_*` на слое Default — до фикса слоя лидом проверка стен там не работает.
 
 #### `EnemyAggression.cs`
 - Отслеживает интерес врага (`_currentInterest`) на основе эхо-волн из `EchoSystem`.

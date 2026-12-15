@@ -159,6 +159,48 @@ public class EcholocatorTests
         Assert.IsFalse(chase);
     }
 
+    // Visibility: pure predicates (own wave never opens the enemy)
+
+    [Test]
+    public void WaveTouchesEnemy_OwnWaveNeverTouches()
+    {
+        Assert.IsFalse(EnemyBase.WaveTouchesEnemy(0f, 10f, true));
+        Assert.IsFalse(EnemyBase.WaveTouchesEnemy(5f, 10f, true));
+    }
+
+    [Test]
+    public void WaveTouchesEnemy_BoundaryAndOutside()
+    {
+        Assert.IsTrue(EnemyBase.WaveTouchesEnemy(0f, 5f, false));
+        Assert.IsTrue(EnemyBase.WaveTouchesEnemy(5f, 5f, false));
+        Assert.IsFalse(EnemyBase.WaveTouchesEnemy(5.01f, 5f, false));
+    }
+
+    [Test]
+    public void HighlightTouchesEnemy_OwnWaveNeverTouches()
+    {
+        Assert.IsFalse(EnemyBase.HighlightTouchesEnemy(0f, 10f, 1f, 2f, 5f, true));
+        Assert.IsFalse(EnemyBase.HighlightTouchesEnemy(2f, 10f, 1f, 2f, 5f, true));
+    }
+
+    [Test]
+    public void HighlightTouchesEnemy_WindowAndBounds()
+    {
+        // dist 5, speed 5 -> wave arrives at age 1.0; window [1.0, duration)
+        Assert.IsTrue(EnemyBase.HighlightTouchesEnemy(0f, 10f, 0f, 2f, 5f, false));
+        Assert.IsTrue(EnemyBase.HighlightTouchesEnemy(5f, 10f, 1f, 2f, 5f, false));
+        Assert.IsTrue(EnemyBase.HighlightTouchesEnemy(5f, 10f, 1.99f, 2f, 5f, false));
+        Assert.IsTrue(EnemyBase.HighlightTouchesEnemy(10f, 10f, 2.5f, 4f, 5f, false));
+
+        Assert.IsFalse(EnemyBase.HighlightTouchesEnemy(5f, 10f, 0.99f, 2f, 5f, false));
+        Assert.IsFalse(EnemyBase.HighlightTouchesEnemy(5f, 10f, 2f, 2f, 5f, false));
+        Assert.IsFalse(EnemyBase.HighlightTouchesEnemy(5f, 10f, 2.5f, 2f, 5f, false));
+        Assert.IsFalse(EnemyBase.HighlightTouchesEnemy(11f, 10f, 3f, 4f, 5f, false));
+
+        Assert.IsFalse(EnemyBase.HighlightTouchesEnemy(5f, 10f, 1f, 2f, 0f, false));
+        Assert.IsFalse(EnemyBase.HighlightTouchesEnemy(5f, 10f, 1f, 2f, -1f, false));
+    }
+
     [Test]
     public void ComputeInterestGain_Table()
     {

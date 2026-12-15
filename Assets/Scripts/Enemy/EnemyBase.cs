@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 public abstract class EnemyBase : MonoBehaviour
@@ -10,6 +11,9 @@ public abstract class EnemyBase : MonoBehaviour
 
     [Header("Debug Visual")]
     [SerializeField] private Color _DebugColor = Color.red;
+
+    private readonly List<WaveFront> _visibilityWaves = new List<WaveFront>();
+    private readonly List<EchoHighlight> _visibilityHighlights = new List<EchoHighlight>();
 
     private Vector3 _LastPosition;
     private float _StuckTimer;
@@ -27,6 +31,10 @@ public abstract class EnemyBase : MonoBehaviour
     public static bool ShouldChaseFromPatrol(float interest, float slowThreshold, bool chaseGateActive) => !chaseGateActive && interest >= slowThreshold;
 
     public static bool ShouldReleaseChaseGate(float interest, float slowThreshold, int gainVersionNow, int gainVersionAtStun) => gainVersionNow != gainVersionAtStun || interest < slowThreshold;
+
+    public static bool WaveTouchesEnemy(float dist, float waveRadius, bool isOwnWave) => !isOwnWave && dist <= waveRadius;
+
+    public static bool HighlightTouchesEnemy(float dist, float maxRadius, float age, float duration, float echoSpeed, bool isOwnWave) => !isOwnWave && echoSpeed > 0f && dist <= maxRadius && age >= dist / echoSpeed && age < duration;
 
     public bool IsStuck => Settings != null && _StuckTimer >= Settings.StuckTime;
 
@@ -47,6 +55,8 @@ public abstract class EnemyBase : MonoBehaviour
         }
 
         _LastPosition = _Rigidbody != null ? _Rigidbody.position : transform.position;
+
+        if (_SpriteRenderer != null) _SpriteRenderer.enabled = false;
     }
 
     protected virtual void Update()
@@ -61,6 +71,7 @@ public abstract class EnemyBase : MonoBehaviour
             return;
         }
         UpdateStuckDetection();
+        UpdateVisibility();
     }
 
     protected virtual void FixedUpdate()
@@ -143,6 +154,75 @@ public abstract class EnemyBase : MonoBehaviour
             _StuckTimer = 0f;
         }
         _LastPosition = current;
+    }
+
+    private void UpdateVisibility()
+    {
+        var echo = EchoSystem.Instance;
+        if (echo == null)
+        {
+            if (_SpriteRenderer != null) _SpriteRenderer.enabled = false;
+            return;
+        }
+
+        bool lit = false;
+        Vector2 pos = transform.position;
+
+        echo.CopySelectedWavesForShader(_visibilityWaves);
+        for (int i = 0; i < _visibilityWaves.Count; i++)
+        {
+            WaveFront wave = _visibilityWaves[i];
+            if (wave == null) continue;
+            if (wave.Owner == gameObject) continue;
+            float dist = Vector2.Distance(wave.Origin, pos);
+            if (!WaveTouchesEnemy(dist, wave.Radius, false)) continue;
+            if (IsWallBlocked(wave.Origin, pos, dist)) continue;
+            lit = true;
+            break;
+        }
+
+        if (!lit)
+        {
+            echo.CopySelectedHighlightsForShader(_visibilityHighlights);
+            float echoSpeed = echo.EchoSpeed;
+            for (int i = 0; i < _visibilityHighlights.Count; i++)
+            {
+                EchoHighlight highlight = _visibilityHighlights[i];
+                if (highlight == null) continue;
+                if (highlight.Owner == gameObject) continue;
+                float dist = Vector2.Distance(highlight.Origin, pos);
+                if (!HighlightTouchesEnemy(dist, highlight.MaxRadius, highlight.Age, highlight.HighlightDuration, echoSpeed, false)) continue;
+                if (IsWallBlocked(highlight.Origin, pos, dist)) continue;
+                lit = true;
+                break;
+            }
+        }
+
+        if (_SpriteRenderer != null) _SpriteRenderer.enabled = lit;
+    }
+
+    private bool IsWallBlocked(Vector2 origin, Vector2 target, float dist)
+    {
+        if (dist == 0f) return false;
+
+        int wallMask;
+        if (_physicsLayers == null)
+        {
+            if (!_loggedNullPhysicsLayers)
+            {
+                Debug.LogError("PhysicsLayers not assigned", this);
+                _loggedNullPhysicsLayers = true;
+            }
+            wallMask = 0;
+        }
+        else
+        {
+            wallMask = _physicsLayers.WallMask;
+        }
+        if (wallMask == 0) return false;
+
+        Vector2 direction = (target - origin) / dist;
+        return Physics2D.Raycast(origin, direction, dist, wallMask).collider != null;
     }
 
     public void ClearStuck()

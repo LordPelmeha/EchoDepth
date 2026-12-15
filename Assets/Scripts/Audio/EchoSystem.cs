@@ -24,8 +24,33 @@ public class EchoSystem : MonoBehaviour
     [SerializeField] private Transform _Player;
 
     private readonly List<WaveFront> _fronts = new List<WaveFront>();
+    private IReadOnlyList<WaveFront> _frontsReadOnlyCache;
     private int _nextWaveId;
-    public IReadOnlyList<WaveFront> GetActiveWaves() => _fronts.AsReadOnly();
+    public IReadOnlyList<WaveFront> GetActiveWaves()
+    {
+        if (_frontsReadOnlyCache == null) _frontsReadOnlyCache = _fronts.AsReadOnly();
+        return _frontsReadOnlyCache;
+    }
+
+    public float EchoSpeed => _echoSettings != null ? _echoSettings.EchoSpeed : 0f;
+
+    public int CopySelectedWavesForShader(List<WaveFront> dst)
+    {
+        if (dst == null) return 0;
+        dst.Clear();
+        int count = Mathf.Clamp(_selectedWaveCount, 0, _selectedForShader.Length);
+        for (int i = 0; i < count; i++) dst.Add(_selectedForShader[i]);
+        return count;
+    }
+
+    public int CopySelectedHighlightsForShader(List<EchoHighlight> dst)
+    {
+        if (dst == null) return 0;
+        dst.Clear();
+        int count = Mathf.Clamp(_selectedHighlightCount, 0, _selectedHighlightsForShader.Length);
+        for (int i = 0; i < count; i++) dst.Add(_selectedHighlightsForShader[i]);
+        return count;
+    }
 
     private readonly List<EchoHighlight> _highlights = new List<EchoHighlight>();
     private int _nextHighlightId;
@@ -45,6 +70,8 @@ public class EchoSystem : MonoBehaviour
     private readonly List<LineRenderer> _segments = new List<LineRenderer>();
 
     private readonly WaveFront[] _selectedForShader = new WaveFront[16];
+    private int _selectedWaveCount;
+    private int _selectedHighlightCount;
     private readonly float[] _waveCenters = new float[32];
     private readonly float[] _waveRadii = new float[16];
     private readonly float[] _waveEnergies = new float[16];
@@ -158,6 +185,8 @@ public class EchoSystem : MonoBehaviour
 
         if (!Application.isPlaying)
         {
+            _selectedWaveCount = 0;
+            _selectedHighlightCount = 0;
             Shader.SetGlobalInt("_WaveCount", 0);
             Shader.SetGlobalInt("_HighlightCount", 0);
             Shader.SetGlobalFloat("_OccluderCount", 0f);
@@ -207,6 +236,7 @@ public class EchoSystem : MonoBehaviour
         UpdateRingRenderers();
 
         int highlightCount = SelectHighlightsForShader(_highlights, _selectedHighlightsForShader);
+        _selectedHighlightCount = highlightCount;
         for (int i = 0; i < highlightCount; i++)
         {
             _highlightCenters[i * 2] = _selectedHighlightsForShader[i].Origin.x;
@@ -223,6 +253,7 @@ public class EchoSystem : MonoBehaviour
         }
 
         int count = SelectForShader(_fronts, _selectedForShader);
+        _selectedWaveCount = count;
         for (int i = 0; i < count; i++)
         {
             _waveCenters[i * 2] = _selectedForShader[i].Origin.x;
@@ -704,7 +735,8 @@ public class EchoSystem : MonoBehaviour
             Power = Mathf.Clamp01(power),
             Age = 0f,
             Color = color,
-            IsPlayerWave = (owner != null && _Player != null && owner == _Player.gameObject)
+            IsPlayerWave = (owner != null && _Player != null && owner == _Player.gameObject),
+            Owner = owner
         };
         _highlights.Add(h);
     }
@@ -813,6 +845,8 @@ public class EchoSystem : MonoBehaviour
         _nextWaveId = 0;
         _highlights.Clear();
         _nextHighlightId = 0;
+        _selectedWaveCount = 0;
+        _selectedHighlightCount = 0;
         for (int i = 0; i < _segments.Count; i++)
         {
             if (_segments[i] != null)

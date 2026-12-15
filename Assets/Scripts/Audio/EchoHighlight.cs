@@ -10,4 +10,5 @@ public class EchoHighlight
     public float Age;
     public Color Color;
     public bool IsPlayerWave;
+    public GameObject Owner;
 }
