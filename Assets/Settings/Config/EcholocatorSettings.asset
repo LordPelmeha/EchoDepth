@@ -20,15 +20,20 @@ MonoBehaviour:
   _waitTimeMax: 5
   _arrivalDistance: 0.2
   _patrolSpeed: 1.5
-  _chaseSpeed: 4.5
+  _chaseSpeed: 5.5
   _calmClickInterval: 3
   _alertClickInterval: 1.5
   _calmWaveRadius: 4
   _alertWaveRadius: 6
   _clickWavePower: 0.7
-  _neighborInterestGain: 1
+  _neighborInterestGain: 0.8
   _damage: 1
   _stunRestDuration: 10
   _stunAwakeningDuration: 3
   _stunRecoveryDuration: 5
   _postHitWaitDuration: 2
+  _highlightDuration: 2
+  _slowChaseSpeed: 2.5
+  _postStunDuration: 30
+  _postStunSpeedMultiplier: 1.3
+  _postStunClickRadiusMultiplier: 1.3

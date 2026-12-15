@@ -12,9 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a185a2f8f1283ae4b946f309028616bd, type: 3}
   m_Name: AggressionSettings
   m_EditorClassIdentifier: Assembly-CSharp::AggressionSettings
-  _decayRate: 0.4
-  _slowThreshold: 1
-  _fastThreshold: 3
-  _interestMax: 4.5
+  _decayRate: 0.2
+  _slowThreshold: 0.7
+  _fastThreshold: 2
+  _interestMax: 2.6
   _aggressiveMultiplier: 0.7
   _blockByWalls: 1
+  _interestGainMultiplier: 1.6
