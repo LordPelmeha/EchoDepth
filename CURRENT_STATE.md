@@ -164,9 +164,11 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 
 #### `EnemyAggression.cs`
 - Отслеживает интерес врага (`_currentInterest`) на основе эхо-волн из `EchoSystem`.
-- Параметры (`DecayRate`, пороги slow/fast, `InterestMax`, `BlockByWalls`) — из `AggressionSettings` SO (`_aggressionSettings`); стена — из `PhysicsLayers.WallMask` (`_physicsLayers`). `_wallMask` удалён (K4).
-- В `Update`: интерес затухает; для каждой новой волны (по `Id`) проверяет, достигла ли волна врага и нет ли стены; при попадании увеличивает интерес на `wave.Energy`, запоминает `LastHeardPos = wave.Origin`.
-- `IsAggressive`, `SetAggressive`, эффективные пороги (×`AggressiveMultiplier` в агрессивном режиме).
+- Параметры (`DecayRate`, пороги slow/fast, `InterestMax`, `BlockByWalls`, `InterestGainMultiplier`) — из `AggressionSettings` SO (`_aggressionSettings`); стена — из `PhysicsLayers.WallMask` (`_physicsLayers`). `_wallMask` удалён (K4).
+- В `Update`: интерес затухает (всегда, в т.ч. в стане); для каждой новой волны (по `Id`) проверяет, достигла ли волна врага, в слухе ли он и нет ли стены; при попадании увеличивает интерес на `ComputeInterestGain(wave.Energy, InterestGainMultiplier)` (множитель — только для волн), запоминает `LastHeardPos = wave.Origin`. `AddInterest` (ретрансляция) — без множителя.
+- `SetInterestBlocked` (B3): в стане приросты волн и `AddInterest` пропускаются, затухание продолжается. `GainVersion` инкрементируется только при успешном приросте (не при блокировке/отключённых приростах/клампе в no-op).
+- Слух: базовый радиус задаётся один раз Слухачом через `SetBaseHearingRadius` (единственная точка валидации: ≤0/NaN → LogError один раз, база 0); текущий радиус — гейт волн. Эхолокатор выставляет текущий каждый кадр сам.
+- `IsAggressive`, `SetAggressive`, эффективные пороги (`EffectiveThreshold`, ×`AggressiveMultiplier` в агрессивном режиме).
 - Отслеживает обработанные волны в `HashSet<int>`.
 
 #### `ListenerAI.cs`
@@ -176,11 +178,24 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - Фазы оглушения: `Rest` (`StunRestDuration`), `Awakening` (`StunAwakeningDuration`), `Recovery` (`StunRecoveryDuration`), затем `EndStun`.
 - Патрулирование: по `PatrolArea`, ожидание `WaitTimeMin..WaitTimeMax`.
 - Преследование: к `LastHeardPos` через `PatrolArea.GetReachablePoint`.
-- Пост-оглушение: `PostStunDuration` ускорения ×`PostStunSpeedMultiplier`, агрессивный режим.
+- Пост-оглушение: `PostStunDuration` ускорения ×`PostStunSpeedMultiplier`, агрессивный режим, слух ×`PostStunHearingMultiplier` (база — `ListenerSettings.HearingRadius`, восстанавливается по истечении окна).
+- После стана всегда идёт к точке выстрела (`ComputePostStunTarget`, достижимость — `PatrolArea.GetReachablePoint`); старый интерес погоню не запускает: гейт `_postStunChaseGate` снимается только новым приростом (`GainVersion`) или падением интереса ниже эффективного медленного порога, прибытие к точке гейт не снимает.
+- В стане: интерес заблокирован, слух 0 (повторный стан обновляет `_stunSource`).
 - Визуал через `MaterialPropertyBlock` (`_ContourColor`).
 - `Stun(sourcePosition)`: если уже оглушён — продлевает фазу Rest; иначе начинает оглушение.
-- Реакция на интерес: `interest >= fastThreshold → ChasingFast`, `>= slowThreshold → ChasingSlow`, `< slowThreshold` при преследовании → `Returning`.
+- Реакция на интерес: `interest >= fastThreshold → ChasingFast`, `>= slowThreshold → ChasingSlow`, `< slowThreshold` при преследовании → `Returning`; вход в погоню из патруля — под предусловием `ShouldChaseFromPatrol`.
 - Застревание во время преследования → `Returning`.
+
+#### `EcholocatorEnemy.cs`
+- Эхолокатор: патруль, щелчки (`Calm`/`AlertWaveRadius`, интервал по алерту), состояния `Patrolling`/`ChasingSlow`/`Chasing`/`Stunned`, контактный урон как у Слухача.
+- Ретрансляция вариант A: сосед получает `NeighborInterestGain` (без множителя), только если игрок в его радиусе слуха и нет стен игрок→получатель и эхолокатор→получатель; заблокированный флагом получатель пропускается всегда. `LastHeardPos` получателя = позиция игрока.
+- Пост-стан паритет со Слухачом: интерес заблокирован в стане, цель после стана — точка выстрела, гейт погони тот же; окно `_postStunDuration` — скорости ×`PostStunSpeedMultiplier`, радиус клика ×`PostStunClickRadiusMultiplier` (единый `currentWaveRadius`: слух, волна, ретрансляция).
+- Застревание в погоне → `Patrolling`.
+
+#### Открытые вопросы (баланс ИИ)
+- Щелчок R=20 при слухе Слухача 6 — осознанное расхождение с DisDoc (§3.1: щелчок ~5 клеток); читаемость границы слуха на Play Mode не проверена.
+- `EchoSpeed` = 5 в ассете канонично; таблица фактов в `BEAM_TASKS_round1.md` устарела (там 7).
+- `HighlightDuration` щелчка 1.5 ставит лид в ассете `SoundProfile_Click` (сейчас дефолт поля 2).
 
 #### `PatrolArea.cs`
 - Зона патрулирования: центр, радиус (`_patrolRadius`, остаётся на компоненте), маска стен через `PhysicsLayers`.
@@ -266,13 +281,14 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - [x] Каждый звук порождает эхо-фронт с соответствующим MaxRadius.
 - [x] SoundManager с рассылкой SoundEvent слушателям.
 - [x] Базовый враг «Слухач»: патрулирование по зоне, реакция на эхо-волны, агрессия, преследование slow/fast, возврат.
+- [x] Эхолокатор: патруль, щелчки, ретрансляция вариант A, медленная/быстрая погоня, пост-стан окно (скорости/клик × множители), гейт погони после стана.
 - [x] Оглушение тазером (фазы Rest/Awakening/Recovery, визуал, пост-оглушение).
 - [x] Тазер: заряды, перезарядка, луч, шум; параметры перенесены в `TaserSettings` SO (K3).
 - [x] Патрульная зона (PatrolArea) со случайными точками и проверкой стен.
 
 Не реализовано (по GDD/roadmap):
 - [ ] Процедурная генерация этажей (комнаты + коридоры).
-- [ ] Другие враги: Эхолокатор, Дрожащий, Мимик, босс «Тишина».
+- [ ] Другие враги: Дрожащий, Мимик, босс «Тишина».
 - [ ] Инвентарь/слоты предметов (камень, сонар-импульс, шок-заряд, приманка, световая вспышка).
 - [ ] Лагерь/сейф-зона, чекпоинты, мета-прогрессия (ящик припасов, чертежи).
 - [ ] UI (меню, слоты, счётчики).
@@ -286,7 +302,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - [x] Кулдаун щелчка 3 с (ClickCooldown).
 - [x] Эхо-волны Слухача: испускание по пройденной дистанции (ListenerEchoSettings SO), красный цвет, фильтрация в EnemyAggression, 8+8 выбор в шейдере.
 - [x] Level exit (keycard door) + inventory: Inventory/InventoryManager, InteractionRegistry/InteractionController, KeycardPickup, LevelExitDoor, SceneNames, SafeZoneSpawnCheck.
-- [ ] Неиспользуемая цель после стана (`_postStunTarget`).
+- [x] Цель после стана (`_postStunTarget`): враг идёт к точке выстрела; гейт погони не даёт старому интересу запустить погоню.
 - [ ] Главное меню.
 
 ---

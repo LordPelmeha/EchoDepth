@@ -51,6 +51,7 @@ public class EcholocatorTests
         var settings = ScriptableObject.CreateInstance<AggressionSettings>();
         var soSettings = new SerializedObject(settings);
         soSettings.FindProperty("_interestMax").floatValue = 5f;
+        soSettings.FindProperty("_interestGainMultiplier").floatValue = 1.6f;
         soSettings.ApplyModifiedProperties();
 
         var so = new SerializedObject(agg);
@@ -65,11 +66,12 @@ public class EcholocatorTests
     }
 
     [Test]
-    public void SetHearingRadius_DefaultUnlimited()
+    public void SetHearingRadius_DefaultZero()
     {
         var go = new GameObject();
         var agg = go.AddComponent<EnemyAggression>();
-        Assert.AreEqual(float.PositiveInfinity, agg.HearingRadius);
+        Assert.AreEqual(0f, agg.HearingRadius);
+        Assert.AreEqual(0f, agg.BaseHearingRadius);
         Object.DestroyImmediate(go);
     }
 
@@ -93,6 +95,7 @@ public class EcholocatorTests
         var settings = ScriptableObject.CreateInstance<AggressionSettings>();
         var soSettings = new SerializedObject(settings);
         soSettings.FindProperty("_interestMax").floatValue = 3f;
+        soSettings.FindProperty("_interestGainMultiplier").floatValue = 1.6f;
         soSettings.ApplyModifiedProperties();
 
         var so = new SerializedObject(agg);
@@ -114,5 +117,111 @@ public class EcholocatorTests
         var method = typeof(EcholocatorEnemy).GetMethod("Update", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
         if (method != null) method.Invoke(comp, null);
         Object.DestroyImmediate(go);
+    }
+
+    // Balance: pure functions (gate / post-stun target / gains / click radius)
+
+    [Test]
+    public void ComputePostStunTarget_ReturnsShotSource()
+    {
+        Assert.AreEqual(new Vector2(3f, -2f), EnemyBase.ComputePostStunTarget(new Vector2(3f, -2f)));
+        Assert.AreEqual(Vector2.zero, EnemyBase.ComputePostStunTarget(Vector2.zero));
+        Assert.AreEqual(new Vector2(-7.5f, 4.25f), EnemyBase.ComputePostStunTarget(new Vector2(-7.5f, 4.25f)));
+    }
+
+    [Test]
+    public void ShouldChaseFromPatrol_GateBlocksOldInterest()
+    {
+        Assert.IsFalse(EnemyBase.ShouldChaseFromPatrol(2.5f, 0.7f, true));
+        Assert.IsTrue(EnemyBase.ShouldChaseFromPatrol(2.5f, 0.7f, false));
+        Assert.IsTrue(EnemyBase.ShouldChaseFromPatrol(0.7f, 0.7f, false));
+        Assert.IsFalse(EnemyBase.ShouldChaseFromPatrol(0.5f, 0.7f, true));
+        Assert.IsFalse(EnemyBase.ShouldChaseFromPatrol(0.5f, 0.7f, false));
+    }
+
+    [Test]
+    public void ShouldReleaseChaseGate_NewGainOrDecayBelowSlow()
+    {
+        Assert.IsTrue(EnemyBase.ShouldReleaseChaseGate(2.5f, 0.7f, 8, 7));
+        Assert.IsTrue(EnemyBase.ShouldReleaseChaseGate(0.5f, 0.7f, 7, 7));
+        Assert.IsFalse(EnemyBase.ShouldReleaseChaseGate(2.5f, 0.7f, 7, 7));
+        Assert.IsFalse(EnemyBase.ShouldReleaseChaseGate(0.7f, 0.7f, 7, 7));
+    }
+
+    [Test]
+    public void PostStunGate_OldInterestGoesToShotSourceNotChase()
+    {
+        Vector2 shotSource = new Vector2(4f, 1f);
+        Vector2 target = EnemyBase.ComputePostStunTarget(shotSource);
+        bool chase = EnemyBase.ShouldChaseFromPatrol(2.0f, 0.49f, true);
+
+        Assert.AreEqual(shotSource, target);
+        Assert.IsFalse(chase);
+    }
+
+    [Test]
+    public void ComputeInterestGain_Table()
+    {
+        Assert.AreEqual(1.6f, EnemyAggression.ComputeInterestGain(1f, 1.6f), 0.0001f);
+        Assert.AreEqual(0.8f, EnemyAggression.ComputeInterestGain(0.5f, 1.6f), 0.0001f);
+        Assert.AreEqual(1.6f, EnemyAggression.ComputeInterestGain(2f, 1.6f), 0.0001f);
+        Assert.AreEqual(0f, EnemyAggression.ComputeInterestGain(0f, 1.6f), 0.0001f);
+    }
+
+    [Test]
+    public void EffectiveThreshold_PostStunWindow()
+    {
+        Assert.AreEqual(0.49f, EnemyAggression.EffectiveThreshold(0.7f, 0.7f, true), 0.0001f);
+        Assert.AreEqual(1.4f, EnemyAggression.EffectiveThreshold(2.0f, 0.7f, true), 0.0001f);
+        Assert.AreEqual(0.7f, EnemyAggression.EffectiveThreshold(0.7f, 0.7f, false), 0.0001f);
+        Assert.AreEqual(2.0f, EnemyAggression.EffectiveThreshold(2.0f, 0.7f, false), 0.0001f);
+    }
+
+    [Test]
+    public void HearingBoundary_ExactlySix()
+    {
+        Assert.IsTrue(EcholocatorRules.IsWithinHearing(6f, 6f));
+        Assert.IsFalse(EcholocatorRules.IsWithinHearing(6.01f, 6f));
+    }
+
+    [Test]
+    public void GetEffectiveClickRadius_PostStunWindow()
+    {
+        Assert.AreEqual(5.2f, EcholocatorRules.GetEffectiveClickRadius(4f, true, 1.3f), 0.0001f);
+        Assert.AreEqual(7.8f, EcholocatorRules.GetEffectiveClickRadius(6f, true, 1.3f), 0.0001f);
+        Assert.AreEqual(4f, EcholocatorRules.GetEffectiveClickRadius(4f, false, 1.3f), 0.0001f);
+    }
+
+    [Test]
+    public void AddInterest_Blocked_DoesNotGainOrBumpVersion()
+    {
+        var go = new GameObject();
+        var agg = go.AddComponent<EnemyAggression>();
+        var settings = ScriptableObject.CreateInstance<AggressionSettings>();
+        var soSettings = new SerializedObject(settings);
+        soSettings.FindProperty("_interestMax").floatValue = 5f;
+        soSettings.FindProperty("_interestGainMultiplier").floatValue = 1.6f;
+        soSettings.ApplyModifiedProperties();
+
+        var so = new SerializedObject(agg);
+        so.FindProperty("_aggressionSettings").objectReferenceValue = settings;
+        so.ApplyModifiedProperties();
+
+        agg.AddInterest(1f, Vector2.zero);
+        Assert.AreEqual(1f, agg.CurrentInterest, 0.0001f);
+        Assert.AreEqual(1, agg.GainVersion);
+
+        agg.SetInterestBlocked(true);
+        agg.AddInterest(1f, Vector2.one);
+        Assert.AreEqual(1f, agg.CurrentInterest, 0.0001f);
+        Assert.AreEqual(1, agg.GainVersion);
+
+        agg.SetInterestBlocked(false);
+        agg.AddInterest(1f, Vector2.one);
+        Assert.AreEqual(2f, agg.CurrentInterest, 0.0001f);
+        Assert.AreEqual(2, agg.GainVersion);
+
+        Object.DestroyImmediate(go);
+        Object.DestroyImmediate(settings);
     }
 }

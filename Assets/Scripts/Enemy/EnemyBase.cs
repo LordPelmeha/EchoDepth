@@ -22,6 +22,12 @@ public abstract class EnemyBase : MonoBehaviour
 
     protected abstract EnemyBaseSettings Settings { get; }
 
+    public static Vector2 ComputePostStunTarget(Vector2 shotSource) => shotSource;
+
+    public static bool ShouldChaseFromPatrol(float interest, float slowThreshold, bool chaseGateActive) => !chaseGateActive && interest >= slowThreshold;
+
+    public static bool ShouldReleaseChaseGate(float interest, float slowThreshold, int gainVersionNow, int gainVersionAtStun) => gainVersionNow != gainVersionAtStun || interest < slowThreshold;
+
     public bool IsStuck => Settings != null && _StuckTimer >= Settings.StuckTime;
 
     protected virtual void Awake()

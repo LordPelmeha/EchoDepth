@@ -5,4 +5,5 @@ public static class EcholocatorRules
     public static bool NeighborShouldGainInterest(float playerDistance, float waveRadius) => playerDistance <= waveRadius;
     public static bool NeighborBlockedByWall(bool raycastHit) => raycastHit;
     public static bool CanDealContactDamage(bool isActive, bool isStunned, bool isWaiting) => isActive && !isStunned && !isWaiting;
+    public static float GetEffectiveClickRadius(float baseRadius, bool postStun, float multiplier) => postStun ? baseRadius * multiplier : baseRadius;
 }
