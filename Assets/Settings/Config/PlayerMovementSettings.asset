@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c424260be5f50b479be1c02bed87a57, type: 3}
   m_Name: PlayerMovementSettings
   m_EditorClassIdentifier: Assembly-CSharp::PlayerMovementSettings
-  _walkSpeed: 5
-  _runSpeed: 8
+  _walkSpeed: 4
+  _runSpeed: 7

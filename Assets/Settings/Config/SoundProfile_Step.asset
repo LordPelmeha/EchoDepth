@@ -15,5 +15,6 @@ MonoBehaviour:
   _clip: {fileID: 0}
   _maxRadius: 3
   _distance: 3
-  _volume: 0.3
+  _volume: 0.6
   _cooldownSec: 0
+  _highlightDuration: 2

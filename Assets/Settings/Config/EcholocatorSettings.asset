@@ -23,8 +23,8 @@ MonoBehaviour:
   _chaseSpeed: 5.5
   _calmClickInterval: 3
   _alertClickInterval: 1.5
-  _calmWaveRadius: 4
-  _alertWaveRadius: 6
+  _calmWaveRadius: 10
+  _alertWaveRadius: 12
   _clickWavePower: 0.7
   _neighborInterestGain: 0.8
   _damage: 1
