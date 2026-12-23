@@ -1,3 +1,4 @@
+using FMODUnity;
 using System.Collections;
 using UnityEngine;
 
@@ -12,6 +13,7 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField] private EnemyAggression _aggression;
     [SerializeField] private EchoSystem _echoSystem;
     [SerializeField] private SoundManager _soundManager;
+    [SerializeField] private StudioEventEmitter _deathEmitter;
 
     private int _currentHealth;
     private bool _isDead;
@@ -98,6 +100,7 @@ public class PlayerHealth : MonoBehaviour
             if (OnDeath != null) OnDeath();
             if (Died != null) Died();
             if (OnDied != null) OnDied();
+            _deathEmitter.Play();
             if (_cleanupCoroutine == null)
                 _cleanupCoroutine = StartCoroutine(DeathCleanupRoutine());
         }
@@ -113,7 +116,8 @@ public class PlayerHealth : MonoBehaviour
 
     private void PerformDeathCleanup()
     {
-        if (_soundManager != null) _soundManager.StopAllVoices();
+        if (_soundManager != null) //_soundManager.StopAllVoices();
+            _soundManager.StopAllSounds();
         if (_echoSystem != null) _echoSystem.ClearAllWaves();
 
         transform.position = _initialPlayerPosition;

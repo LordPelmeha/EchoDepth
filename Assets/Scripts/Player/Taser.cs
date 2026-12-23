@@ -1,3 +1,4 @@
+using FMODUnity;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -6,6 +7,8 @@ public class Taser : MonoBehaviour
     [SerializeField] private TaserSettings _taserSettings;
     [SerializeField] private PhysicsLayers _physicsLayers;
     [SerializeField] private Color _beamColor = Color.cyan;
+
+    [SerializeField] private StudioEventEmitter TazerEmitter;
 
     private int _charges;
     private float _cooldownRemaining;
@@ -89,6 +92,7 @@ public class Taser : MonoBehaviour
         if (_cooldownRemaining > 0f) return;
         if (_charges <= 0) return;
 
+        TazerEmitter.Play();
         if (_taserSettings == null || _physicsLayers == null)
         {
             if (!_settingsLoggedMissing)
