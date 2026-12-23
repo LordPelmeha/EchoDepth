@@ -77,6 +77,10 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
             _originalColor = _SpriteRenderer.color;
             _hasOriginalColor = true;
             _SpriteRenderer.SetPropertyBlock(null);
+            if (_mpb == null) _mpb = new MaterialPropertyBlock();
+            _SpriteRenderer.GetPropertyBlock(_mpb);
+            _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
+            _SpriteRenderer.SetPropertyBlock(_mpb);
         }
         _mpb = new MaterialPropertyBlock();
         ValidateSettingsFields();
@@ -481,6 +485,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         if (_mpb == null) _mpb = new MaterialPropertyBlock();
         _SpriteRenderer.GetPropertyBlock(_mpb);
         _mpb.SetColor("_ContourColor", Color.gray);
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
@@ -491,6 +496,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         _SpriteRenderer.GetPropertyBlock(_mpb);
         float t = Mathf.PingPong(Time.time * 2f, 1f);
         _mpb.SetColor("_ContourColor", Color.Lerp(Color.gray, Color.white, t));
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
@@ -500,13 +506,17 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         if (_mpb == null) _mpb = new MaterialPropertyBlock();
         _SpriteRenderer.GetPropertyBlock(_mpb);
         _mpb.SetColor("_ContourColor", Color.red);
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
     private void RestoreVisual()
     {
         if (_SpriteRenderer == null) return;
-        _SpriteRenderer.SetPropertyBlock(null);
+        if (_mpb == null) _mpb = new MaterialPropertyBlock();
+        _SpriteRenderer.GetPropertyBlock(_mpb);
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
+        _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
     private void OnDrawGizmosSelected()

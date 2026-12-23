@@ -28,6 +28,7 @@ Shader "Echo Depth/EchoReveal"
             CBUFFER_START(UnityPerMaterial)
                 float4 _ContourColor;
                 float4 _MainTex_ST;
+                float _SelfId;
             CBUFFER_END
 
             CBUFFER_START(GlobalEchoData)
@@ -36,6 +37,7 @@ Shader "Echo Depth/EchoReveal"
                 float _WaveRadii[16];
                 float _WaveEnergies[16];
                 float4 _WaveColors[16];
+                float _WaveOwnerIds[16];
                 int _HighlightCount;
                 float _HighlightCenters[32];
                 float _HighlightRadii[16];
@@ -43,6 +45,7 @@ Shader "Echo Depth/EchoReveal"
                 float _HighlightAges[16];
                 float _HighlightPowers[16];
                 float4 _HighlightColors[16];
+                float _HighlightOwnerIds[16];
                 float _EchoSpeed;
                 float _OccluderCount;
                 float _OccluderData[256];
@@ -100,6 +103,9 @@ Shader "Echo Depth/EchoReveal"
                     float2 origin = float2(_WaveCenters[wi * 2], _WaveCenters[wi * 2 + 1]);
                     float radius = _WaveRadii[wi];
                     float energy = _WaveEnergies[wi];
+                    float ownerId = _WaveOwnerIds[wi];
+
+                    if (ownerId != 0.0 && ownerId == _SelfId) continue;
 
                     float dist = distance(worldPosXY, origin);
                     float waveDelta = radius - dist;
@@ -168,6 +174,9 @@ Shader "Echo Depth/EchoReveal"
                     float age = _HighlightAges[hi];
                     float power = _HighlightPowers[hi];
                     float4 color = _HighlightColors[hi];
+                    float ownerId = _HighlightOwnerIds[hi];
+
+                    if (ownerId != 0.0 && ownerId == _SelfId) continue;
 
                     float dist = distance(worldPosXY, origin);
                     if (dist > radius) continue;

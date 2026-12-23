@@ -169,6 +169,7 @@ public abstract class EnemyBase : MonoBehaviour
         _LastPosition = current;
     }
 
+    private MaterialPropertyBlock _mpb;
     private int _visibilityGraceFrames;
     private bool _wasLitLastFrame;
 
@@ -206,12 +207,22 @@ public abstract class EnemyBase : MonoBehaviour
         return true;
     }
 
+    private void ApplySelfId()
+    {
+        if (_SpriteRenderer == null) return;
+        if (_mpb == null) _mpb = new MaterialPropertyBlock();
+        _SpriteRenderer.GetPropertyBlock(_mpb);
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
+        _SpriteRenderer.SetPropertyBlock(_mpb);
+    }
+
     private void UpdateVisibility()
     {
         var echo = EchoSystem.Instance;
         if (echo == null)
         {
-            if (_SpriteRenderer != null) _SpriteRenderer.enabled = false;
+        if (_SpriteRenderer != null) _SpriteRenderer.enabled = false;
+        ApplySelfId();
             return;
         }
 

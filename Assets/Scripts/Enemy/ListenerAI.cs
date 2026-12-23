@@ -90,6 +90,12 @@ public class ListenerAI : EnemyBase, IStunnable
             _SpriteRenderer.SetPropertyBlock(null);
         }
         _mpb = new MaterialPropertyBlock();
+        if (_SpriteRenderer != null)
+        {
+            _SpriteRenderer.GetPropertyBlock(_mpb);
+            _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
+            _SpriteRenderer.SetPropertyBlock(_mpb);
+        }
         _echoLastPosition = transform.position;
         _lastEchoState = _state;
     }
@@ -448,6 +454,7 @@ public class ListenerAI : EnemyBase, IStunnable
         if (_mpb == null) _mpb = new MaterialPropertyBlock();
         _SpriteRenderer.GetPropertyBlock(_mpb);
         _mpb.SetColor("_ContourColor", Color.gray);
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
@@ -457,6 +464,7 @@ public class ListenerAI : EnemyBase, IStunnable
         if (_mpb == null) _mpb = new MaterialPropertyBlock();
         _SpriteRenderer.GetPropertyBlock(_mpb);
         _mpb.SetColor("_ContourColor", Color.red);
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
@@ -467,13 +475,17 @@ public class ListenerAI : EnemyBase, IStunnable
         _SpriteRenderer.GetPropertyBlock(_mpb);
         float t = Mathf.PingPong(Time.time * 2f, 1f);
         _mpb.SetColor("_ContourColor", Color.Lerp(Color.gray, Color.white, t));
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
     private void RestoreVisual()
     {
         if (_SpriteRenderer == null) return;
-        _SpriteRenderer.SetPropertyBlock(null);
+        if (_mpb == null) _mpb = new MaterialPropertyBlock();
+        _SpriteRenderer.GetPropertyBlock(_mpb);
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
+        _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
     private void UpdateEchoEmission()
