@@ -89,6 +89,8 @@ Shader "Echo Depth/EchoReveal"
                 float2 worldPosXY = input.worldPos.xy;
                 half brightness = 0;
                 float4 bestColor = float4(0,0,0,0);
+                float totalWeight = 0;
+                float4 colorAccum = float4(0,0,0,0);
 
                 int waveCount = _WaveCount;
                 if (waveCount < 0) waveCount = 0;
@@ -113,7 +115,7 @@ Shader "Echo Depth/EchoReveal"
                     // Only the inside of the wave lights up; brightness equals remaining energy.
                     if (waveDelta < 0) continue;
 
-                    half b = (half)energy;
+                    half b = (half)sqrt(max(energy, 0.0));
 
                     // Occlusion: if any occluder is strictly between origin and this pixel, skip this wave.
                     // tmax < 0.99 excludes self-AABB so a pixel inside its own object still lights up.
@@ -158,7 +160,11 @@ Shader "Echo Depth/EchoReveal"
                     if (!occluded && b > brightness)
                     {
                         brightness = b;
-                        bestColor = _WaveColors[wi];
+                    }
+                    if (!occluded)
+                    {
+                        totalWeight += (float)b;
+                        colorAccum += _WaveColors[wi] * (float)b;
                     }
                 }
 
@@ -185,7 +191,7 @@ Shader "Echo Depth/EchoReveal"
                     if (age < hitTime) continue;
                     if (age >= duration) continue;
                     if (duration <= 0.0) continue;
-                    half b = (half)(power * (1.0 - age / duration));
+                    half b = (half)sqrt(max(power * (1.0 - age / duration), 0.0));
 
                     float2 O = origin;
                     float2 D = worldPosXY - O;
@@ -226,9 +232,16 @@ Shader "Echo Depth/EchoReveal"
                     if (!occluded && b > brightness)
                     {
                         brightness = b;
-                        bestColor = color;
+                    }
+                    if (!occluded)
+                    {
+                        totalWeight += (float)b;
+                        colorAccum += color * (float)b;
                     }
                 }
+
+                if (totalWeight > 0.0)
+                    bestColor = colorAccum / totalWeight;
 
                 if (brightness <= 0)
                     discard;

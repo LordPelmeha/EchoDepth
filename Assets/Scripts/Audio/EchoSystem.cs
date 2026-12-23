@@ -21,6 +21,8 @@ public class EchoSystem : MonoBehaviour
 
     public static EchoSystem Instance { get; private set; }
 
+    private static int[] s_unpinnedBuffer;
+
 #if UNITY_EDITOR
     [UnityEditor.InitializeOnLoadMethod]
     private static void EditorInit()
@@ -349,6 +351,9 @@ public class EchoSystem : MonoBehaviour
 
         // Merge protected ids into pinned list (protected first).
         {
+            var oldPinned = new List<int>();
+            for (int i = 0; i < _pinnedHighlightCount; i++) oldPinned.Add(_pinnedHighlightIds[i]);
+
             int nc = 0;
             foreach (var h in _highlights)
             {
@@ -356,9 +361,9 @@ public class EchoSystem : MonoBehaviour
                 if (nc >= 16) break;
                 _pinnedHighlightIds[nc++] = h.Id;
             }
-            for (int i = 0; i < _pinnedHighlightCount && nc < 16; i++)
+            foreach (int id in oldPinned)
             {
-                int id = _pinnedHighlightIds[i];
+                if (nc >= 16) break;
                 bool exists = false;
                 for (int j = 0; j < nc; j++) if (_pinnedHighlightIds[j] == id) { exists = true; break; }
                 if (!exists) _pinnedHighlightIds[nc++] = id;
@@ -417,6 +422,9 @@ public class EchoSystem : MonoBehaviour
         }
 
         {
+            var oldPinned = new List<int>();
+            for (int i = 0; i < _pinnedWaveCount; i++) oldPinned.Add(_pinnedWaveIds[i]);
+
             int nc = 0;
             foreach (var w in _fronts)
             {
@@ -424,9 +432,9 @@ public class EchoSystem : MonoBehaviour
                 if (nc >= 16) break;
                 _pinnedWaveIds[nc++] = w.Id;
             }
-            for (int i = 0; i < _pinnedWaveCount && nc < 16; i++)
+            foreach (int id in oldPinned)
             {
-                int id = _pinnedWaveIds[i];
+                if (nc >= 16) break;
                 bool exists = false;
                 for (int j = 0; j < nc; j++) if (_pinnedWaveIds[j] == id) { exists = true; break; }
                 if (!exists) _pinnedWaveIds[nc++] = id;
@@ -874,7 +882,9 @@ public class EchoSystem : MonoBehaviour
         };
 
         // 2. Collect unpinned candidates
-        int[] unpinned = new int[candidateCount];
+        if (s_unpinnedBuffer == null || s_unpinnedBuffer.Length < candidateCount)
+            s_unpinnedBuffer = new int[Mathf.Max(candidateCount, 16)];
+        int[] unpinned = s_unpinnedBuffer;
         int unpinnedCount = 0;
         for (int i = 0; i < candidateCount; i++)
         {
@@ -1005,7 +1015,9 @@ public class EchoSystem : MonoBehaviour
             return float.MinValue;
         };
 
-        int[] unpinned = new int[candidateCount];
+        if (s_unpinnedBuffer == null || s_unpinnedBuffer.Length < candidateCount)
+            s_unpinnedBuffer = new int[Mathf.Max(candidateCount, 16)];
+        int[] unpinned = s_unpinnedBuffer;
         int unpinnedCount = 0;
         for (int i = 0; i < candidateCount; i++)
         {

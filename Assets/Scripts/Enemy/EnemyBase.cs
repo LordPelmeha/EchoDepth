@@ -190,20 +190,20 @@ public abstract class EnemyBase : MonoBehaviour
     public bool IsLitByWave(WaveFront wave)
     {
         if (wave == null || wave.Owner == gameObject) return false;
-        float dist = Vector2.Distance(wave.Origin, _Rigidbody != null ? _Rigidbody.position : (Vector2)transform.position);
-        if (!WaveTouchesEnemy(dist, wave.Radius, false)) return false;
-        if (IsWallBlocked(wave.Origin, transform.position, dist)) return false;
+        Vector2 nearest = NearestSpritePoint(wave.Origin);
+        float dist = Vector2.Distance(wave.Origin, nearest);
+        if (dist > wave.MaxRadius) return false;
+        if (IsWallBlocked(wave.Origin, nearest, dist)) return false;
         return true;
     }
 
     public bool IsLitByHighlight(EchoHighlight highlight)
     {
         if (highlight == null || highlight.Owner == gameObject) return false;
-        float dist = Vector2.Distance(highlight.Origin, _Rigidbody != null ? _Rigidbody.position : (Vector2)transform.position);
-        float echoSpeed = EchoSystem.Instance != null ? EchoSystem.Instance.EchoSpeed : 0f;
-        if (echoSpeed <= 0f) return false;
-        if (!HighlightTouchesEnemy(dist, highlight.MaxRadius, highlight.Age, highlight.HighlightDuration, echoSpeed, false)) return false;
-        if (IsWallBlocked(highlight.Origin, transform.position, dist)) return false;
+        Vector2 nearest = NearestSpritePoint(highlight.Origin);
+        float dist = Vector2.Distance(highlight.Origin, nearest);
+        if (dist > highlight.MaxRadius) return false;
+        if (IsWallBlocked(highlight.Origin, nearest, dist)) return false;
         return true;
     }
 
@@ -214,6 +214,20 @@ public abstract class EnemyBase : MonoBehaviour
         _SpriteRenderer.GetPropertyBlock(_mpb);
         _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
+    }
+
+    private Vector2 NearestSpritePoint(Vector2 origin)
+    {
+        if (_SpriteRenderer == null) return (Vector2)transform.position;
+        Bounds b = _SpriteRenderer.bounds;
+        return new Vector2(
+            Mathf.Clamp(origin.x, b.min.x, b.max.x),
+            Mathf.Clamp(origin.y, b.min.y, b.max.y));
+    }
+
+    private float DistanceToSprite(Vector2 origin)
+    {
+        return Vector2.Distance(origin, NearestSpritePoint(origin));
     }
 
     private void UpdateVisibility()
@@ -228,16 +242,15 @@ public abstract class EnemyBase : MonoBehaviour
 
         bool lit = false;
         Vector2 pos = _Rigidbody != null ? _Rigidbody.position : (Vector2)transform.position;
-        const float hysteresis = 0.15f;
 
         foreach (var wave in echo.GetActiveWaves())
         {
             if (wave == null) continue;
             if (wave.Owner == gameObject) continue;
-            float dist = Vector2.Distance(wave.Origin, pos);
-            float waveRadius = _wasLitLastFrame ? wave.Radius + hysteresis : wave.Radius;
-            if (dist > waveRadius) continue;
-            if (IsWallBlocked(wave.Origin, pos, dist)) continue;
+            Vector2 nearest = NearestSpritePoint(wave.Origin);
+            float dist = Vector2.Distance(wave.Origin, nearest);
+            if (dist > wave.Radius) continue;
+            if (IsWallBlocked(wave.Origin, nearest, dist)) continue;
             lit = true;
             break;
         }
@@ -250,26 +263,19 @@ public abstract class EnemyBase : MonoBehaviour
                 if (highlight == null) continue;
                 if (highlight.Owner == gameObject) continue;
 
-                float dist = Vector2.Distance(highlight.Origin, pos);
-                float maxRadius = _wasLitLastFrame ? highlight.MaxRadius + hysteresis : highlight.MaxRadius;
-                if (dist > maxRadius) continue;
+                Vector2 nearest = NearestSpritePoint(highlight.Origin);
+                float dist = Vector2.Distance(highlight.Origin, nearest);
+                if (dist > highlight.MaxRadius) continue;
                 if (echoSpeed <= 0f) continue;
-                float arrivalDist = _wasLitLastFrame ? Mathf.Max(0f, dist - hysteresis) : dist;
-                float hitTime = arrivalDist / echoSpeed;
+                float hitTime = dist / echoSpeed;
                 if (highlight.Age < hitTime) continue;
                 if (highlight.Age >= highlight.HighlightDuration) continue;
-                if (IsWallBlocked(highlight.Origin, pos, dist)) continue;
+                if (IsWallBlocked(highlight.Origin, nearest, dist)) continue;
                 lit = true;
                 break;
             }
         }
 
-        if (lit) _visibilityGraceFrames = 6;
-        else if (_visibilityGraceFrames > 0)
-        {
-            _visibilityGraceFrames--;
-            lit = true;
-        }
         _wasLitLastFrame = lit;
 
         if (_SpriteRenderer != null) _SpriteRenderer.enabled = lit;

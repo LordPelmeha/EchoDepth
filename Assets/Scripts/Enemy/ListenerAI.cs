@@ -93,8 +93,9 @@ public class ListenerAI : EnemyBase, IStunnable
         if (_SpriteRenderer != null)
         {
             _SpriteRenderer.GetPropertyBlock(_mpb);
-            _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
-            _SpriteRenderer.SetPropertyBlock(_mpb);
+        _mpb.SetColor("_ContourColor", Color.red);
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
+        _SpriteRenderer.SetPropertyBlock(_mpb);
         }
         _echoLastPosition = transform.position;
         _lastEchoState = _state;

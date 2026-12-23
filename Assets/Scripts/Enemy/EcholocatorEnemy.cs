@@ -515,6 +515,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         if (_SpriteRenderer == null) return;
         if (_mpb == null) _mpb = new MaterialPropertyBlock();
         _SpriteRenderer.GetPropertyBlock(_mpb);
+        _mpb.SetColor("_ContourColor", Color.red);
         _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
