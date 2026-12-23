@@ -120,8 +120,6 @@ public class EchoSystem : MonoBehaviour
     private readonly float[] _waveCenters = new float[32];
     private readonly float[] _waveRadii = new float[16];
     private readonly float[] _waveEnergies = new float[16];
-    private readonly float[] _waveOwnerIds = new float[16];
-    private readonly float[] _highlightOwnerIds = new float[16];
     private readonly Vector4[] _waveColors = new Vector4[16];
 
     private Vector3[] _ringPoints;
@@ -384,7 +382,6 @@ public class EchoSystem : MonoBehaviour
                 if (_highlights[i] != null && _highlights[i].Id == id)
                 {
                     _selectedHighlightsForShader[highlightCount] = _highlights[i];
-                    _highlightOwnerIds[highlightCount] = _highlights[i].Owner != null ? _highlights[i].Owner.GetInstanceID() : 0f;
                     highlightCount++;
                     break;
                 }
@@ -454,7 +451,6 @@ public class EchoSystem : MonoBehaviour
                 if (_fronts[i] != null && _fronts[i].Id == id)
                 {
                     _selectedForShader[count] = _fronts[i];
-                    _waveOwnerIds[count] = _fronts[i].Owner != null ? _fronts[i].Owner.GetInstanceID() : 0f;
                     count++;
                     break;
                 }
@@ -478,7 +474,6 @@ public class EchoSystem : MonoBehaviour
         Shader.SetGlobalFloatArray("_WaveRadii", _waveRadii);
         Shader.SetGlobalFloatArray("_WaveEnergies", _waveEnergies);
         Shader.SetGlobalVectorArray("_WaveColors", _waveColors);
-        Shader.SetGlobalFloatArray("_WaveOwnerIds", _waveOwnerIds);
         Shader.SetGlobalFloat("_OccluderCount", _occluderCount);
         Shader.SetGlobalFloatArray("_OccluderData", _occluderData);
 
@@ -489,7 +484,6 @@ public class EchoSystem : MonoBehaviour
         Shader.SetGlobalFloatArray("_HighlightAges", _highlightAges);
         Shader.SetGlobalFloatArray("_HighlightPowers", _highlightPowers);
         Shader.SetGlobalVectorArray("_HighlightColors", _highlightColors);
-        Shader.SetGlobalFloatArray("_HighlightOwnerIds", _highlightOwnerIds);
         Shader.SetGlobalFloat("_EchoSpeed", _echoSettings.EchoSpeed);
     }
 

@@ -77,10 +77,6 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
             _originalColor = _SpriteRenderer.color;
             _hasOriginalColor = true;
             _SpriteRenderer.SetPropertyBlock(null);
-            if (_mpb == null) _mpb = new MaterialPropertyBlock();
-            _SpriteRenderer.GetPropertyBlock(_mpb);
-            _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
-            _SpriteRenderer.SetPropertyBlock(_mpb);
         }
         _mpb = new MaterialPropertyBlock();
         ValidateSettingsFields();
@@ -506,7 +502,6 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         if (_mpb == null) _mpb = new MaterialPropertyBlock();
         _SpriteRenderer.GetPropertyBlock(_mpb);
         _mpb.SetColor("_ContourColor", Color.red);
-        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
@@ -516,7 +511,6 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         if (_mpb == null) _mpb = new MaterialPropertyBlock();
         _SpriteRenderer.GetPropertyBlock(_mpb);
         _mpb.SetColor("_ContourColor", Color.red);
-        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 

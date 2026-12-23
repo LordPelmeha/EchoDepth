@@ -169,7 +169,6 @@ public abstract class EnemyBase : MonoBehaviour
         _LastPosition = current;
     }
 
-    private MaterialPropertyBlock _mpb;
     private int _visibilityGraceFrames;
     private bool _wasLitLastFrame;
 
@@ -207,15 +206,6 @@ public abstract class EnemyBase : MonoBehaviour
         return true;
     }
 
-    private void ApplySelfId()
-    {
-        if (_SpriteRenderer == null) return;
-        if (_mpb == null) _mpb = new MaterialPropertyBlock();
-        _SpriteRenderer.GetPropertyBlock(_mpb);
-        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
-        _SpriteRenderer.SetPropertyBlock(_mpb);
-    }
-
     private Vector2 NearestSpritePoint(Vector2 origin)
     {
         if (_SpriteRenderer == null) return (Vector2)transform.position;
@@ -236,14 +226,13 @@ public abstract class EnemyBase : MonoBehaviour
         if (echo == null)
         {
         if (_SpriteRenderer != null) _SpriteRenderer.enabled = false;
-        ApplySelfId();
             return;
         }
 
         bool lit = false;
-        Vector2 pos = _Rigidbody != null ? _Rigidbody.position : (Vector2)transform.position;
 
-        foreach (var wave in echo.GetActiveWaves())
+        echo.CopySelectedWavesForShader(_visibilityWaves);
+        foreach (var wave in _visibilityWaves)
         {
             if (wave == null) continue;
             if (wave.Owner == gameObject) continue;
@@ -257,8 +246,9 @@ public abstract class EnemyBase : MonoBehaviour
 
         if (!lit)
         {
+            echo.CopySelectedHighlightsForShader(_visibilityHighlights);
             float echoSpeed = echo.EchoSpeed;
-            foreach (var highlight in echo.GetActiveHighlights())
+            foreach (var highlight in _visibilityHighlights)
             {
                 if (highlight == null) continue;
                 if (highlight.Owner == gameObject) continue;
@@ -275,8 +265,6 @@ public abstract class EnemyBase : MonoBehaviour
                 break;
             }
         }
-
-        _wasLitLastFrame = lit;
 
         if (_SpriteRenderer != null) _SpriteRenderer.enabled = lit;
     }
