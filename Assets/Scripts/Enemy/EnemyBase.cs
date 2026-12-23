@@ -71,6 +71,19 @@ public abstract class EnemyBase : MonoBehaviour
             return;
         }
         UpdateStuckDetection();
+    }
+
+    protected virtual void LateUpdate()
+    {
+        if (Settings == null)
+        {
+            if (!_loggedNullEnemyBaseSettings)
+            {
+                Debug.LogError("EnemyBaseSettings not assigned", this);
+                _loggedNullEnemyBaseSettings = true;
+            }
+            return;
+        }
         UpdateVisibility();
     }
 
@@ -156,6 +169,43 @@ public abstract class EnemyBase : MonoBehaviour
         _LastPosition = current;
     }
 
+    private int _visibilityGraceFrames;
+    private bool _wasLitLastFrame;
+
+    private static readonly List<EnemyBase> _allEnemies = new List<EnemyBase>();
+
+    public static IReadOnlyList<EnemyBase> AllEnemies => _allEnemies;
+
+    protected virtual void OnEnable()
+    {
+        if (!_allEnemies.Contains(this)) _allEnemies.Add(this);
+    }
+
+    protected virtual void OnDisable()
+    {
+        _allEnemies.Remove(this);
+    }
+
+    public bool IsLitByWave(WaveFront wave)
+    {
+        if (wave == null || wave.Owner == gameObject) return false;
+        float dist = Vector2.Distance(wave.Origin, _Rigidbody != null ? _Rigidbody.position : (Vector2)transform.position);
+        if (!WaveTouchesEnemy(dist, wave.Radius, false)) return false;
+        if (IsWallBlocked(wave.Origin, transform.position, dist)) return false;
+        return true;
+    }
+
+    public bool IsLitByHighlight(EchoHighlight highlight)
+    {
+        if (highlight == null || highlight.Owner == gameObject) return false;
+        float dist = Vector2.Distance(highlight.Origin, _Rigidbody != null ? _Rigidbody.position : (Vector2)transform.position);
+        float echoSpeed = EchoSystem.Instance != null ? EchoSystem.Instance.EchoSpeed : 0f;
+        if (echoSpeed <= 0f) return false;
+        if (!HighlightTouchesEnemy(dist, highlight.MaxRadius, highlight.Age, highlight.HighlightDuration, echoSpeed, false)) return false;
+        if (IsWallBlocked(highlight.Origin, transform.position, dist)) return false;
+        return true;
+    }
+
     private void UpdateVisibility()
     {
         var echo = EchoSystem.Instance;
@@ -166,16 +216,16 @@ public abstract class EnemyBase : MonoBehaviour
         }
 
         bool lit = false;
-        Vector2 pos = transform.position;
+        Vector2 pos = _Rigidbody != null ? _Rigidbody.position : (Vector2)transform.position;
+        const float hysteresis = 0.15f;
 
-        echo.CopySelectedWavesForShader(_visibilityWaves);
-        for (int i = 0; i < _visibilityWaves.Count; i++)
+        foreach (var wave in echo.GetActiveWaves())
         {
-            WaveFront wave = _visibilityWaves[i];
             if (wave == null) continue;
             if (wave.Owner == gameObject) continue;
             float dist = Vector2.Distance(wave.Origin, pos);
-            if (!WaveTouchesEnemy(dist, wave.Radius, false)) continue;
+            float waveRadius = _wasLitLastFrame ? wave.Radius + hysteresis : wave.Radius;
+            if (dist > waveRadius) continue;
             if (IsWallBlocked(wave.Origin, pos, dist)) continue;
             lit = true;
             break;
@@ -183,20 +233,33 @@ public abstract class EnemyBase : MonoBehaviour
 
         if (!lit)
         {
-            echo.CopySelectedHighlightsForShader(_visibilityHighlights);
             float echoSpeed = echo.EchoSpeed;
-            for (int i = 0; i < _visibilityHighlights.Count; i++)
+            foreach (var highlight in echo.GetActiveHighlights())
             {
-                EchoHighlight highlight = _visibilityHighlights[i];
                 if (highlight == null) continue;
                 if (highlight.Owner == gameObject) continue;
+
                 float dist = Vector2.Distance(highlight.Origin, pos);
-                if (!HighlightTouchesEnemy(dist, highlight.MaxRadius, highlight.Age, highlight.HighlightDuration, echoSpeed, false)) continue;
+                float maxRadius = _wasLitLastFrame ? highlight.MaxRadius + hysteresis : highlight.MaxRadius;
+                if (dist > maxRadius) continue;
+                if (echoSpeed <= 0f) continue;
+                float arrivalDist = _wasLitLastFrame ? Mathf.Max(0f, dist - hysteresis) : dist;
+                float hitTime = arrivalDist / echoSpeed;
+                if (highlight.Age < hitTime) continue;
+                if (highlight.Age >= highlight.HighlightDuration) continue;
                 if (IsWallBlocked(highlight.Origin, pos, dist)) continue;
                 lit = true;
                 break;
             }
         }
+
+        if (lit) _visibilityGraceFrames = 6;
+        else if (_visibilityGraceFrames > 0)
+        {
+            _visibilityGraceFrames--;
+            lit = true;
+        }
+        _wasLitLastFrame = lit;
 
         if (_SpriteRenderer != null) _SpriteRenderer.enabled = lit;
     }

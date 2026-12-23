@@ -4,9 +4,21 @@ using UnityEngine.SceneManagement;
 using System.Collections.Generic;
 using System.Threading;
 
+public struct Candidate
+{
+    public int Id;
+    public float Energy;
+}
+
 [ExecuteAlways]
 public class EchoSystem : MonoBehaviour
 {
+    public struct Candidate
+    {
+        public int Id;
+        public float Energy;
+    }
+
     public static EchoSystem Instance { get; private set; }
 
 #if UNITY_EDITOR
@@ -33,6 +45,7 @@ public class EchoSystem : MonoBehaviour
     }
 
     public float EchoSpeed => _echoSettings != null ? _echoSettings.EchoSpeed : 0f;
+    public IReadOnlyList<EchoHighlight> GetActiveHighlights() => _highlights;
 
     public int CopySelectedWavesForShader(List<WaveFront> dst)
     {
@@ -66,12 +79,42 @@ public class EchoSystem : MonoBehaviour
 
     private readonly float[] _occluderData = new float[256];
     private int _occluderCount;
+    private readonly List<Collider2D> _occluders = new List<Collider2D>();
 
     private readonly List<LineRenderer> _segments = new List<LineRenderer>();
 
     private readonly WaveFront[] _selectedForShader = new WaveFront[16];
     private int _selectedWaveCount;
     private int _selectedHighlightCount;
+
+    // Sticky selection pinned ids (cap 8 per group)
+    private readonly int[] _pinnedPlayerWaveIds = new int[8];
+    private int _pinnedPlayerWaveCount;
+    private readonly int[] _pinnedEnemyWaveIds = new int[8];
+    private int _pinnedEnemyWaveCount;
+    private readonly int[] _pinnedPlayerHighlightIds = new int[8];
+    private int _pinnedPlayerHighlightCount;
+    private readonly int[] _pinnedEnemyHighlightIds = new int[8];
+    private int _pinnedEnemyHighlightCount;
+
+    // Candidate buffers
+    private Candidate[] _waveCandidatesPlayer;
+    private Candidate[] _waveCandidatesEnemy;
+    private Candidate[] _highlightCandidatesPlayer;
+    private Candidate[] _highlightCandidatesEnemy;
+    private readonly Candidate[] _waveSelectedPlayer = new Candidate[8];
+    private readonly Candidate[] _waveSelectedEnemy = new Candidate[8];
+    private readonly Candidate[] _highlightSelectedPlayer = new Candidate[8];
+    private readonly Candidate[] _highlightSelectedEnemy = new Candidate[8];
+    // Combined sticky selection (up to 16 waves/highlights total).
+    private readonly int[] _pinnedWaveIds = new int[16];
+    private int _pinnedWaveCount;
+    private readonly int[] _pinnedHighlightIds = new int[16];
+    private int _pinnedHighlightCount;
+    private Candidate[] _waveCandidates;
+    private Candidate[] _highlightCandidates;
+    private readonly Candidate[] _selectedWaves = new Candidate[16];
+    private readonly Candidate[] _selectedHighlights = new Candidate[16];
     private readonly float[] _waveCenters = new float[32];
     private readonly float[] _waveRadii = new float[16];
     private readonly float[] _waveEnergies = new float[16];
@@ -114,9 +157,11 @@ public class EchoSystem : MonoBehaviour
         mat = new Material(sh);
         mat.color = Color.white;
 
-        AllocateRingBuffers(
-            Mathf.Max(0, _echoSettings.RingPointCount),
-            Mathf.Max(0, _echoSettings.MaxRingSegments));
+         AllocateRingBuffers(
+             Mathf.Max(0, _echoSettings.RingPointCount),
+             Mathf.Max(0, _echoSettings.MaxRingSegments));
+ 
+         RebuildOccluders();
 
         if (Application.isPlaying)
         {
@@ -153,10 +198,11 @@ public class EchoSystem : MonoBehaviour
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
-    private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-    {
-        if (Application.isPlaying) WallPolygonProvider.Capture();
-    }
+     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+     {
+         if (Application.isPlaying) WallPolygonProvider.Capture();
+         RebuildOccluders();
+     }
 
     private void OnValidate()
     {
@@ -169,13 +215,42 @@ public class EchoSystem : MonoBehaviour
     private void OnDisable()
     {
         Shader.SetGlobalInt("_HighlightCount", 0);
+        _pinnedPlayerWaveCount = 0;
+        _pinnedEnemyWaveCount = 0;
+        _pinnedPlayerHighlightCount = 0;
+        _pinnedEnemyHighlightCount = 0;
+        _pinnedWaveCount = 0;
+        _pinnedHighlightCount = 0;
         SceneManager.sceneLoaded -= OnSceneLoaded;
     }
 
     private void OnDestroy()
     {
         Shader.SetGlobalInt("_HighlightCount", 0);
+        _pinnedPlayerWaveCount = 0;
+        _pinnedEnemyWaveCount = 0;
+        _pinnedPlayerHighlightCount = 0;
+        _pinnedEnemyHighlightCount = 0;
+        _pinnedWaveCount = 0;
+        _pinnedHighlightCount = 0;
         SceneManager.sceneLoaded -= OnSceneLoaded;
+    }
+
+    private void RebuildOccluders()
+    {
+        _occluders.Clear();
+        foreach (var col in Object.FindObjectsOfType<Collider2D>())
+        {
+            var sr = col.GetComponent<SpriteRenderer>();
+            if (sr == null) continue;
+            if (col.GetComponent<EnemyBase>() != null) continue;
+            if (col.GetComponent<ListenerAI>() != null) continue;
+            if (col.gameObject.name.IndexOf("Enemy", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+            var mat = sr.sharedMaterial;
+            if (mat == null || mat.shader.name != "Echo Depth/EchoReveal") continue;
+            _occluders.Add(col);
+        }
+        _occluders.Sort((a, b) => a.GetInstanceID().CompareTo(b.GetInstanceID()));
     }
 
     private void Update()
@@ -187,6 +262,12 @@ public class EchoSystem : MonoBehaviour
         {
             _selectedWaveCount = 0;
             _selectedHighlightCount = 0;
+            _pinnedWaveCount = 0;
+            _pinnedHighlightCount = 0;
+            _pinnedPlayerWaveCount = 0;
+            _pinnedEnemyWaveCount = 0;
+            _pinnedPlayerHighlightCount = 0;
+            _pinnedEnemyHighlightCount = 0;
             Shader.SetGlobalInt("_WaveCount", 0);
             Shader.SetGlobalInt("_HighlightCount", 0);
             Shader.SetGlobalFloat("_OccluderCount", 0f);
@@ -213,15 +294,29 @@ public class EchoSystem : MonoBehaviour
 
         RemoveExpiredHighlights(_highlights, dt);
 
+        // Protected: highlights/waves that currently light any enemy must stay selected.
+        var protectedHighlightIds = new HashSet<int>();
+        var protectedWaveIds = new HashSet<int>();
+        foreach (var enemy in EnemyBase.AllEnemies)
+        {
+            if (enemy == null) continue;
+            foreach (var w in _fronts)
+            {
+                if (w != null && enemy.IsLitByWave(w)) protectedWaveIds.Add(w.Id);
+            }
+            foreach (var h in _highlights)
+            {
+                if (h != null && enemy.IsLitByHighlight(h)) protectedHighlightIds.Add(h.Id);
+            }
+        }
+
         _occluderCount = 0;
         int dataIdx = 0;
-        foreach (var col in Object.FindObjectsOfType<Collider2D>())
+        foreach (var col in _occluders)
         {
             var sr = col.GetComponent<SpriteRenderer>();
             if (sr == null) continue;
-            if (col.GetComponent<EnemyBase>() != null) continue;
-            if (col.GetComponent<ListenerAI>() != null) continue;
-            if (col.gameObject.name.IndexOf("Enemy", System.StringComparison.OrdinalIgnoreCase) >= 0) continue;
+            if (col == null) continue;
             var mat = sr.sharedMaterial;
             if (mat == null || mat.shader.name != "Echo Depth/EchoReveal") continue;
             if (dataIdx + 4 > _occluderData.Length) break;
@@ -235,7 +330,57 @@ public class EchoSystem : MonoBehaviour
 
         UpdateRingRenderers();
 
-        int highlightCount = SelectHighlightsForShader(_highlights, _selectedHighlightsForShader);
+        // Sticky selection for highlights (combined pool of 16).
+        if (_highlightCandidates == null || _highlightCandidates.Length < _highlights.Count)
+        {
+            _highlightCandidates = new Candidate[Mathf.Max(_highlights.Count, 16)];
+        }
+        int hCount = 0;
+        for (int i = 0; i < _highlights.Count; i++)
+        {
+            var h = _highlights[i];
+            if (h == null) continue;
+            float brightness = (h.HighlightDuration > 0f) ? h.Power * (1f - h.Age / h.HighlightDuration) : 0f;
+            if (protectedHighlightIds.Contains(h.Id)) brightness = float.MaxValue;
+            _highlightCandidates[hCount++] = new Candidate { Id = h.Id, Energy = brightness };
+        }
+
+        // Merge protected ids into pinned list (protected first).
+        {
+            int nc = 0;
+            foreach (var h in _highlights)
+            {
+                if (h == null || !protectedHighlightIds.Contains(h.Id)) continue;
+                if (nc >= 16) break;
+                _pinnedHighlightIds[nc++] = h.Id;
+            }
+            for (int i = 0; i < _pinnedHighlightCount && nc < 16; i++)
+            {
+                int id = _pinnedHighlightIds[i];
+                bool exists = false;
+                for (int j = 0; j < nc; j++) if (_pinnedHighlightIds[j] == id) { exists = true; break; }
+                if (!exists) _pinnedHighlightIds[nc++] = id;
+            }
+            _pinnedHighlightCount = nc;
+        }
+
+        SelectSticky(_highlightCandidates, hCount, _pinnedHighlightIds, _pinnedHighlightCount,
+            16, _selectedHighlights, _pinnedHighlightIds, out _pinnedHighlightCount);
+
+        // Map pinned ids back to highlights
+        int highlightCount = 0;
+        for (int p = 0; p < _pinnedHighlightCount && highlightCount < _selectedHighlightsForShader.Length; p++)
+        {
+            int id = _pinnedHighlightIds[p];
+            for (int i = 0; i < _highlights.Count; i++)
+            {
+                if (_highlights[i] != null && _highlights[i].Id == id)
+                {
+                    _selectedHighlightsForShader[highlightCount++] = _highlights[i];
+                    break;
+                }
+            }
+        }
         _selectedHighlightCount = highlightCount;
         for (int i = 0; i < highlightCount; i++)
         {
@@ -252,7 +397,55 @@ public class EchoSystem : MonoBehaviour
             _highlightColors[i] = Vector4.zero;
         }
 
-        int count = SelectForShader(_fronts, _selectedForShader);
+        // Sticky selection for waves (combined pool of 16).
+        if (_waveCandidates == null || _waveCandidates.Length < _fronts.Count)
+        {
+            _waveCandidates = new Candidate[Mathf.Max(_fronts.Count, 16)];
+        }
+        int wCount = 0;
+        for (int i = 0; i < _fronts.Count; i++)
+        {
+            var w = _fronts[i];
+            if (w == null) continue;
+            float energy = w.Energy;
+            if (protectedWaveIds.Contains(w.Id)) energy = float.MaxValue;
+            _waveCandidates[wCount++] = new Candidate { Id = w.Id, Energy = energy };
+        }
+
+        {
+            int nc = 0;
+            foreach (var w in _fronts)
+            {
+                if (w == null || !protectedWaveIds.Contains(w.Id)) continue;
+                if (nc >= 16) break;
+                _pinnedWaveIds[nc++] = w.Id;
+            }
+            for (int i = 0; i < _pinnedWaveCount && nc < 16; i++)
+            {
+                int id = _pinnedWaveIds[i];
+                bool exists = false;
+                for (int j = 0; j < nc; j++) if (_pinnedWaveIds[j] == id) { exists = true; break; }
+                if (!exists) _pinnedWaveIds[nc++] = id;
+            }
+            _pinnedWaveCount = nc;
+        }
+
+        SelectSticky(_waveCandidates, wCount, _pinnedWaveIds, _pinnedWaveCount,
+            16, _selectedWaves, _pinnedWaveIds, out _pinnedWaveCount);
+
+        int count = 0;
+        for (int p = 0; p < _pinnedWaveCount && count < _selectedForShader.Length; p++)
+        {
+            int id = _pinnedWaveIds[p];
+            for (int i = 0; i < _fronts.Count; i++)
+            {
+                if (_fronts[i] != null && _fronts[i].Id == id)
+                {
+                    _selectedForShader[count++] = _fronts[i];
+                    break;
+                }
+            }
+        }
         _selectedWaveCount = count;
         for (int i = 0; i < count; i++)
         {
@@ -614,6 +807,276 @@ public class EchoSystem : MonoBehaviour
         return runs;
     }
 
+    public static int SelectSticky(global::Candidate[] candidates, int candidateCount,
+        int[] pinnedIds, int pinnedCount,
+        int cap,
+        global::Candidate[] outSelected,
+        int[] outPinnedIds, out int outPinnedCount)
+    {
+        return SelectStickyCoreGlobal(candidates, candidateCount, pinnedIds, pinnedCount, cap, outSelected, outPinnedIds, out outPinnedCount);
+    }
+
+    private static int SelectStickyCoreGlobal(global::Candidate[] candidates, int candidateCount,
+        int[] pinnedIds, int pinnedCount,
+        int cap,
+        global::Candidate[] outSelected,
+        int[] outPinnedIds, out int outPinnedCount)
+    {
+        outPinnedCount = 0;
+        if (candidates == null || outSelected == null || outPinnedIds == null) return 0;
+        if (candidateCount < 0) candidateCount = 0;
+        if (candidateCount > candidates.Length) candidateCount = candidates.Length;
+        if (pinnedCount < 0) pinnedCount = 0;
+        if (pinnedCount > pinnedIds.Length) pinnedCount = pinnedIds.Length;
+        if (cap <= 0) { outPinnedCount = 0; return 0; }
+        if (cap > outSelected.Length) cap = outSelected.Length;
+        if (cap > outPinnedIds.Length) cap = outPinnedIds.Length;
+
+        // 1. Remove expired pinned (keep only those present in candidates with Energy > 0)
+        int newPinnedCount = 0;
+        for (int p = 0; p < pinnedCount; p++)
+        {
+            int pid = pinnedIds[p];
+            bool alive = false;
+            float energy = 0f;
+            for (int i = 0; i < candidateCount; i++)
+            {
+                if (candidates[i].Id == pid)
+                {
+                    alive = candidates[i].Energy > 0f;
+                    energy = candidates[i].Energy;
+                    break;
+                }
+            }
+            if (alive)
+            {
+                if (newPinnedCount < outPinnedIds.Length)
+                {
+                    outPinnedIds[newPinnedCount++] = pid;
+                }
+            }
+        }
+
+        // Helper to get energy by id
+        System.Func<int, float> energyOf = (id) =>
+        {
+            for (int i = 0; i < candidateCount; i++)
+                if (candidates[i].Id == id) return candidates[i].Energy;
+            return float.MinValue;
+        };
+
+        // 2. Collect unpinned candidates
+        int[] unpinned = new int[candidateCount];
+        int unpinnedCount = 0;
+        for (int i = 0; i < candidateCount; i++)
+        {
+            int cid = candidates[i].Id;
+            bool isPinned = false;
+            for (int pp = 0; pp < newPinnedCount; pp++)
+                if (outPinnedIds[pp] == cid) { isPinned = true; break; }
+            if (!isPinned) unpinned[unpinnedCount++] = i;
+        }
+
+        // Sort unpinned indices by candidate Id descending (insertion sort)
+        for (int i = 1; i < unpinnedCount; i++)
+        {
+            int key = unpinned[i];
+            int j = i - 1;
+            while (j >= 0 && candidates[unpinned[j]].Id < candidates[key].Id)
+            {
+                unpinned[j + 1] = unpinned[j];
+                j--;
+            }
+            unpinned[j + 1] = key;
+        }
+
+        // 3. Process candidates
+        for (int u = 0; u < unpinnedCount; u++)
+        {
+            int ci = unpinned[u];
+            global::Candidate cand = candidates[ci];
+
+            if (newPinnedCount < cap)
+            {
+                if (newPinnedCount < outPinnedIds.Length)
+                {
+                    outPinnedIds[newPinnedCount++] = cand.Id;
+                }
+            }
+            else
+            {
+                // find pinned with min energy
+                int minPos = -1;
+                float minEnergy = float.MaxValue;
+                for (int pp = 0; pp < newPinnedCount; pp++)
+                {
+                    float e = energyOf(outPinnedIds[pp]);
+                    if (e < minEnergy)
+                    {
+                        minEnergy = e;
+                        minPos = pp;
+                    }
+                }
+                if (minPos >= 0 && cand.Energy > minEnergy)
+                {
+                    // remove minPos
+                    for (int pp = minPos; pp < newPinnedCount - 1; pp++)
+                        outPinnedIds[pp] = outPinnedIds[pp + 1];
+                    newPinnedCount--;
+                    if (newPinnedCount < outPinnedIds.Length)
+                        outPinnedIds[newPinnedCount++] = cand.Id;
+                }
+            }
+        }
+
+        // 4. Trim to cap
+        if (newPinnedCount > cap) newPinnedCount = cap;
+
+        outPinnedCount = newPinnedCount;
+
+        // 5. Build outSelected in pinned order
+        int selectedCount = 0;
+        for (int pp = 0; pp < newPinnedCount && selectedCount < outSelected.Length; pp++)
+        {
+            int pid = outPinnedIds[pp];
+            for (int i = 0; i < candidateCount; i++)
+            {
+                if (candidates[i].Id == pid)
+                {
+                    outSelected[selectedCount++] = candidates[i];
+                    break;
+                }
+            }
+        }
+
+        return selectedCount;
+    }
+
+    public static int SelectSticky(Candidate[] candidates, int candidateCount,
+        int[] pinnedIds, int pinnedCount,
+        int cap,
+        Candidate[] outSelected,
+        int[] outPinnedIds, out int outPinnedCount)
+    {
+        outPinnedCount = 0;
+        if (candidates == null || outSelected == null || outPinnedIds == null) return 0;
+        if (candidateCount < 0) candidateCount = 0;
+        if (candidateCount > candidates.Length) candidateCount = candidates.Length;
+        if (pinnedCount < 0) pinnedCount = 0;
+        if (pinnedCount > pinnedIds.Length) pinnedCount = pinnedIds.Length;
+        if (cap <= 0) { outPinnedCount = 0; return 0; }
+        if (cap > outSelected.Length) cap = outSelected.Length;
+        if (cap > outPinnedIds.Length) cap = outPinnedIds.Length;
+
+        int newPinnedCount = 0;
+        for (int p = 0; p < pinnedCount; p++)
+        {
+            int pid = pinnedIds[p];
+            bool alive = false;
+            for (int i = 0; i < candidateCount; i++)
+            {
+                if (candidates[i].Id == pid)
+                {
+                    alive = candidates[i].Energy > 0f;
+                    break;
+                }
+            }
+            if (alive)
+            {
+                if (newPinnedCount < outPinnedIds.Length)
+                {
+                    outPinnedIds[newPinnedCount++] = pid;
+                }
+            }
+        }
+
+        System.Func<int, float> energyOf = (id) =>
+        {
+            for (int i = 0; i < candidateCount; i++)
+                if (candidates[i].Id == id) return candidates[i].Energy;
+            return float.MinValue;
+        };
+
+        int[] unpinned = new int[candidateCount];
+        int unpinnedCount = 0;
+        for (int i = 0; i < candidateCount; i++)
+        {
+            int cid = candidates[i].Id;
+            bool isPinned = false;
+            for (int pp = 0; pp < newPinnedCount; pp++)
+                if (outPinnedIds[pp] == cid) { isPinned = true; break; }
+            if (!isPinned) unpinned[unpinnedCount++] = i;
+        }
+
+        for (int i = 1; i < unpinnedCount; i++)
+        {
+            int key = unpinned[i];
+            int j = i - 1;
+            while (j >= 0 && candidates[unpinned[j]].Id < candidates[key].Id)
+            {
+                unpinned[j + 1] = unpinned[j];
+                j--;
+            }
+            unpinned[j + 1] = key;
+        }
+
+        for (int u = 0; u < unpinnedCount; u++)
+        {
+            int ci = unpinned[u];
+            Candidate cand = candidates[ci];
+
+            if (newPinnedCount < cap)
+            {
+                if (newPinnedCount < outPinnedIds.Length)
+                {
+                    outPinnedIds[newPinnedCount++] = cand.Id;
+                }
+            }
+            else
+            {
+                int minPos = -1;
+                float minEnergy = float.MaxValue;
+                for (int pp = 0; pp < newPinnedCount; pp++)
+                {
+                    float e = energyOf(outPinnedIds[pp]);
+                    if (e < minEnergy)
+                    {
+                        minEnergy = e;
+                        minPos = pp;
+                    }
+                }
+                if (minPos >= 0 && cand.Energy > minEnergy)
+                {
+                    for (int pp = minPos; pp < newPinnedCount - 1; pp++)
+                        outPinnedIds[pp] = outPinnedIds[pp + 1];
+                    newPinnedCount--;
+                    if (newPinnedCount < outPinnedIds.Length)
+                        outPinnedIds[newPinnedCount++] = cand.Id;
+                }
+            }
+        }
+
+        if (newPinnedCount > cap) newPinnedCount = cap;
+
+        outPinnedCount = newPinnedCount;
+
+        int selectedCount = 0;
+        for (int pp = 0; pp < newPinnedCount && selectedCount < outSelected.Length; pp++)
+        {
+            int pid = outPinnedIds[pp];
+            for (int i = 0; i < candidateCount; i++)
+            {
+                if (candidates[i].Id == pid)
+                {
+                    outSelected[selectedCount++] = candidates[i];
+                    break;
+                }
+            }
+        }
+
+        return selectedCount;
+    }
+
     public static int SelectForShader(IReadOnlyList<WaveFront> src, WaveFront[] dst)
     {
         if (src == null || dst == null || dst.Length == 0) return 0;
@@ -708,6 +1171,12 @@ public class EchoSystem : MonoBehaviour
                 _loggedNullEchoSpeed = true;
             }
             return;
+        }
+
+        if (_echoSettings.EchoSpeed > 0f && maxRadius > 0f)
+        {
+            float minDuration = maxRadius / _echoSettings.EchoSpeed;
+            if (highlightDuration < minDuration) highlightDuration = minDuration;
         }
 
         if (!ShouldCreateHighlight(highlightDuration, _echoSettings.EchoSpeed))
@@ -847,6 +1316,12 @@ public class EchoSystem : MonoBehaviour
         _nextHighlightId = 0;
         _selectedWaveCount = 0;
         _selectedHighlightCount = 0;
+        _pinnedPlayerWaveCount = 0;
+        _pinnedEnemyWaveCount = 0;
+        _pinnedPlayerHighlightCount = 0;
+        _pinnedEnemyHighlightCount = 0;
+        _pinnedWaveCount = 0;
+        _pinnedHighlightCount = 0;
         for (int i = 0; i < _segments.Count; i++)
         {
             if (_segments[i] != null)
