@@ -1,3 +1,4 @@
+using FMODUnity;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
@@ -151,5 +152,12 @@ public class SoundManager : MonoBehaviour
             }
         }
         _nextVoiceIndex = 0;
+    }
+
+    //FMOD функция для плавного затухания всех звуков
+    public void StopAllSounds()
+    {
+        FMOD.Studio.Bus masterBus = RuntimeManager.GetBus("bus:/");
+        masterBus.stopAllEvents(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
     }
 }

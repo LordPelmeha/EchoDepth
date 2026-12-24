@@ -26,8 +26,8 @@ MonoBehaviour:
     m_Bits: 0
   maxOcclusionSamples: 16
   realTimeRays: 4096
-  realTimeBounces: 4
-  realTimeDuration: 1
+  realTimeBounces: 1
+  realTimeDuration: 0.3
   realTimeAmbisonicOrder: 1
   realTimeMaxSources: 32
   realTimeCPUCoresPercentage: 5
