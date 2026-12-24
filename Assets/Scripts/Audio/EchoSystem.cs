@@ -314,11 +314,16 @@ public class EchoSystem : MonoBehaviour
 
         _occluderCount = 0;
         int dataIdx = 0;
-        foreach (var col in _occluders)
+        for (int i = _occluders.Count - 1; i >= 0; i--)
         {
+            var col = _occluders[i];
+            if (col == null)
+            {
+                _occluders.RemoveAt(i);
+                continue;
+            }
             var sr = col.GetComponent<SpriteRenderer>();
             if (sr == null) continue;
-            if (col == null) continue;
             var mat = sr.sharedMaterial;
             if (mat == null || mat.shader.name != "Echo Depth/EchoReveal") continue;
             if (dataIdx + 4 > _occluderData.Length) break;
