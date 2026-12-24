@@ -284,11 +284,21 @@ public class EchoSystem : MonoBehaviour
         {
             WaveFront f = _fronts[i];
             f.Age += dt;
-            f.Radius += _echoSettings.EchoSpeed * dt;
             float lifeTime = f.MaxRadius / _echoSettings.EchoSpeed;
-            f.Energy = Mathf.Clamp01((1f - f.Age / lifeTime) * f.Power);
+            bool afterglow = f.Age > lifeTime;
+            if (!afterglow)
+            {
+                f.Radius += _echoSettings.EchoSpeed * dt;
+                if (f.Radius > f.MaxRadius) f.Radius = f.MaxRadius;
+            }
+            else
+            {
+                f.Radius = f.MaxRadius;
+            }
+            f.Energy = WaveFront.ComputeEnergy(f.Age, f.MaxRadius, _echoSettings.EchoSpeed, f.Power,
+                _echoSettings.AfterglowFloor, _echoSettings.AfterglowDuration > 0f ? _echoSettings.AfterglowDuration : f.AfterglowDuration);
 
-            if (f.Energy <= 0f)
+            if (f.Energy <= 0.01f)
             {
                 _fronts.RemoveAt(i);
             }
@@ -420,6 +430,7 @@ public class EchoSystem : MonoBehaviour
             if (w == null) continue;
             float energy = w.Energy;
             if (protectedWaveIds.Contains(w.Id)) energy = float.MaxValue;
+            else if (w.Age > (w.MaxRadius / _echoSettings.EchoSpeed)) energy *= 0.1f; // afterglow: lower priority
             _waveCandidates[wCount++] = new Candidate { Id = w.Id, Energy = energy };
         }
 
@@ -440,6 +451,24 @@ public class EchoSystem : MonoBehaviour
                 bool exists = false;
                 for (int j = 0; j < nc; j++) if (_pinnedWaveIds[j] == id) { exists = true; break; }
                 if (!exists) _pinnedWaveIds[nc++] = id;
+            }
+            _pinnedWaveCount = nc;
+        }
+
+        // Afterglow waves: lower priority, max 3 in selected.
+        {
+            int afterglowCount = 0;
+            int nc = _pinnedWaveCount;
+            foreach (var w in _fronts)
+            {
+                if (w == null || protectedWaveIds.Contains(w.Id)) continue;
+                float lifeTime = w.MaxRadius / _echoSettings.EchoSpeed;
+                if (w.Age <= lifeTime) continue;
+                if (afterglowCount >= 3) break;
+                if (nc >= 16) break;
+                bool exists = false;
+                for (int j = 0; j < nc; j++) if (_pinnedWaveIds[j] == w.Id) { exists = true; break; }
+                if (!exists) { _pinnedWaveIds[nc++] = w.Id; afterglowCount++; }
             }
             _pinnedWaveCount = nc;
         }
@@ -1177,7 +1206,9 @@ public class EchoSystem : MonoBehaviour
             Owner = owner,
             Power = Mathf.Clamp01(power),
             Color = color,
-            IsPlayerWave = (owner != null && _Player != null && owner == _Player.gameObject)
+            IsPlayerWave = (owner != null && _Player != null && owner == _Player.gameObject),
+            AfterglowDuration = _echoSettings.AfterglowDuration,
+            AfterglowFloor = _echoSettings.AfterglowFloor
         };
         _fronts.Add(f);
 

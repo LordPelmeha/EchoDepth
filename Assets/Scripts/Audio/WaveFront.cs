@@ -13,4 +13,24 @@ public class WaveFront
     public float Power;
     public Color Color;
     public bool IsPlayerWave;
+    public float AfterglowDuration;
+    public float AfterglowFloor;
+
+    public static float ComputeEnergy(float age, float maxRadius, float speed, float power, float afterglowFloor, float afterglowDuration)
+    {
+        if (speed <= 0f || maxRadius <= 0f) return 0f;
+        float lifeTime = maxRadius / speed;
+        if (age <= lifeTime)
+        {
+            float t = Mathf.Clamp01(age / lifeTime);
+            return Mathf.Lerp(power, afterglowFloor * power, t);
+        }
+        else
+        {
+            float afterglowAge = age - lifeTime;
+            if (afterglowDuration <= 0f) return 0f;
+            float t = Mathf.Clamp01(afterglowAge / afterglowDuration);
+            return (1f - t) * (afterglowFloor * power);
+        }
+    }
 }

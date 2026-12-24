@@ -16,3 +16,5 @@ MonoBehaviour:
   _ringWidth: 0.2
   _ringPointCount: 264
   _maxRingSegments: 96
+  _afterglowDuration: 0.4
+  _afterglowFloor: 0.25
