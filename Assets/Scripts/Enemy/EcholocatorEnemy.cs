@@ -278,9 +278,9 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         if (_pendingHit)
         {
             _pendingHit = false;
-            if (_playerHealth != null && !_playerHealth.IsDead && IsActive() && _hitCooldownRemaining <= 0f)
+            if (_playerHealth != null && !_playerHealth.IsDead && IsActive() && _hitCooldownRemaining <= 0f &&
+                _playerHealth.TryTakeDamage(_settings.Damage))
             {
-                _playerHealth.TakeDamage(_settings.Damage);
                 _hitCooldownRemaining = _settings.PostHitWaitDuration;
             }
         }

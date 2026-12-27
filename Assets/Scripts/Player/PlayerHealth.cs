@@ -80,12 +80,19 @@ public class PlayerHealth : MonoBehaviour
             return;
         }
 
+        _protectedUntil = 0;
         _currentHealth = _healthSettings.MaxHealth;
         _isDead = false;
     }
 
-    public void TakeDamage(int amount)
+    private double _protectedUntil;
+
+    public void TakeDamage(int amount) => TryTakeDamage(amount);
+
+    public bool TryTakeDamage(int amount)
     {
+        double now = Time.timeAsDouble;
+        if (_isDead || amount <= 0 || now < _protectedUntil) return false;
         if (_healthSettings == null)
         {
             if (!_loggedNullHealthSettings)
@@ -93,9 +100,9 @@ public class PlayerHealth : MonoBehaviour
                 Debug.LogError("PlayerHealthSettings not assigned", this);
                 _loggedNullHealthSettings = true;
             }
-            return;
+            return false;
         }
-        if (_isDead) return;
+        _protectedUntil = now + _healthSettings.InvulnerabilityDuration;
 
         _currentHealth -= amount;
         if (_currentHealth < 0) _currentHealth = 0;
@@ -109,8 +116,8 @@ public class PlayerHealth : MonoBehaviour
             if (OnDied != null) OnDied();
             PlayDeathSound();
             SceneManager.LoadScene("MainMenu");
-            return;
         }
+        return true;
     }
 
     private void PlayDeathSound()
@@ -167,6 +174,7 @@ public class PlayerHealth : MonoBehaviour
             }
             return;
         }
+        _protectedUntil = 0;
         _currentHealth = _healthSettings.MaxHealth;
     }
 
