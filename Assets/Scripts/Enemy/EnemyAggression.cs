@@ -114,7 +114,7 @@ public class EnemyAggression : MonoBehaviour
 
                 float gain = ComputeInterestGain(wave.Energy, _aggressionSettings.InterestGainMultiplier);
                 float newInterest = Mathf.Min(_currentInterest + gain, _aggressionSettings.InterestMax);
-                if (newInterest > _currentInterest)
+                if (gain > 0f)
                 {
                     _currentInterest = newInterest;
                     _lastHeardPos = wave.Origin;
@@ -167,7 +167,7 @@ public class EnemyAggression : MonoBehaviour
         if (_interestBlocked || _gainDisabled) return;
 
         float newInterest = Mathf.Min(_currentInterest + amount, _aggressionSettings.InterestMax);
-        if (newInterest > _currentInterest)
+        if (amount > 0f)
         {
             _currentInterest = newInterest;
             _lastHeardPos = source;

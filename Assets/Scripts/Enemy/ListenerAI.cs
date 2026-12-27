@@ -19,8 +19,8 @@ public class ListenerAI : EnemyBase, IStunnable
     private float _postStunTimer;
     private Vector2 _postStunTarget;
     private bool _hasPostStunTarget;
-    private bool _postStunChaseGate;
-    private int _postStunGainVersion;
+    private bool _chaseBlocked;
+    private int _blockedSignalVersion;
     private bool _postStunHearingBoostEnabled = true;
     private bool _loggedInvalidPostStunHearingMultiplier;
     private MaterialPropertyBlock _mpb;
@@ -131,8 +131,8 @@ public class ListenerAI : EnemyBase, IStunnable
             }
         }
 
-        if (_postStunChaseGate && ShouldReleaseChaseGate(interest, slowThreshold, _aggression.GainVersion, _postStunGainVersion))
-            _postStunChaseGate = false;
+        if (_chaseBlocked && ShouldReleaseChaseGate(interest, slowThreshold, _aggression.GainVersion, _blockedSignalVersion))
+            _chaseBlocked = false;
 
         if (_stunPhase != StunPhase.None)
         {
@@ -179,9 +179,9 @@ public class ListenerAI : EnemyBase, IStunnable
             if (_hitCooldownRemaining <= 0f)
             {
                 _waitTimer = 0f;
-                if (interest >= fastThreshold && ShouldChaseFromPatrol(interest, slowThreshold, _postStunChaseGate))
+                if (interest >= fastThreshold && ShouldChaseFromPatrol(interest, slowThreshold, _chaseBlocked))
                     _state = ListenerState.ChasingFast;
-                else if (interest >= slowThreshold && ShouldChaseFromPatrol(interest, slowThreshold, _postStunChaseGate))
+                else if (interest >= slowThreshold && ShouldChaseFromPatrol(interest, slowThreshold, _chaseBlocked))
                     _state = ListenerState.ChasingSlow;
                 else if (_stateBeforeWait == ListenerState.ChasingSlow || _stateBeforeWait == ListenerState.ChasingFast || _stateBeforeWait == ListenerState.Returning)
                     _state = ListenerState.Returning;
@@ -194,7 +194,19 @@ public class ListenerAI : EnemyBase, IStunnable
             return;
         }
 
-        bool canChaseFromPatrol = _state != ListenerState.Patrolling || ShouldChaseFromPatrol(interest, slowThreshold, _postStunChaseGate);
+        if (IsStuck)
+        {
+            _chaseBlocked = true;
+            _blockedSignalVersion = _aggression.GainVersion;
+            _hasPatrolTarget = false;
+            _hasPostStunTarget = false;
+            _waitTimer = 0f;
+            ClearStuck();
+            _state = _state == ListenerState.ChasingSlow || _state == ListenerState.ChasingFast
+                ? ListenerState.Returning : ListenerState.Patrolling;
+        }
+
+        bool canChaseFromPatrol = !_chaseBlocked;
 
         if (interest >= fastThreshold && _state != ListenerState.Stunned && canChaseFromPatrol)
             _state = ListenerState.ChasingFast;
@@ -204,13 +216,6 @@ public class ListenerAI : EnemyBase, IStunnable
         {
             _state = ListenerState.Returning;
             _hasPostStunTarget = false;
-        }
-
-        if (IsStuck && (_state == ListenerState.ChasingSlow || _state == ListenerState.ChasingFast))
-        {
-            _state = ListenerState.Returning;
-            _hasPostStunTarget = false;
-            ClearStuck();
         }
 
         UpdateEchoEmission();
@@ -342,8 +347,8 @@ public class ListenerAI : EnemyBase, IStunnable
         float hearingMultiplier = _postStunHearingBoostEnabled ? _listenerSettings.PostStunHearingMultiplier : 1f;
         _aggression.SetHearingRadius(_aggression.BaseHearingRadius * hearingMultiplier);
 
-        _postStunChaseGate = true;
-        _postStunGainVersion = _aggression.GainVersion;
+        _chaseBlocked = true;
+        _blockedSignalVersion = _aggression.GainVersion;
         _postStunTarget = _patrolArea.GetReachablePoint(ComputePostStunTarget((Vector2)_stunSource));
         _state = ListenerState.Patrolling;
 
@@ -547,8 +552,8 @@ public class ListenerAI : EnemyBase, IStunnable
         _postStun = false;
         _postStunTimer = 0f;
         _hasPostStunTarget = false;
-        _postStunChaseGate = false;
-        _postStunGainVersion = 0;
+        _chaseBlocked = false;
+        _blockedSignalVersion = 0;
         if (_aggression != null)
         {
             _aggression.SetInterestBlocked(false);

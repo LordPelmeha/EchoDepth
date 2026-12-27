@@ -34,8 +34,8 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
     private float _postStunTimer;
     private Vector2 _postStunTarget;
     private bool _hasPostStunTarget;
-    private bool _postStunChaseGate;
-    private int _postStunGainVersion;
+    private bool _chaseBlocked;
+    private int _blockedSignalVersion;
 
     private bool _slowChaseEnabled = true;
     private bool _postStunWindowEnabled = true;
@@ -194,8 +194,8 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
             }
         }
 
-        if (_postStunChaseGate && ShouldReleaseChaseGate(interest, slowThreshold, _aggression.GainVersion, _postStunGainVersion))
-            _postStunChaseGate = false;
+        if (_chaseBlocked && ShouldReleaseChaseGate(interest, slowThreshold, _aggression.GainVersion, _blockedSignalVersion))
+            _chaseBlocked = false;
 
         float baseWaveRadius = isAlert ? _settings.AlertWaveRadius : _settings.CalmWaveRadius;
         float currentWaveRadius = EcholocatorRules.GetEffectiveClickRadius(baseWaveRadius, _postStun, PostStunClickMultiplierEffective);
@@ -235,7 +235,18 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
 
         _aggression.SetHearingRadius(currentWaveRadius);
 
-        bool canChaseFromPatrol = _state != EcholocatorState.Patrolling || ShouldChaseFromPatrol(interest, slowThreshold, _postStunChaseGate);
+        if (IsStuck)
+        {
+            _chaseBlocked = true;
+            _blockedSignalVersion = _aggression.GainVersion;
+            _hasPatrolTarget = false;
+            _hasPostStunTarget = false;
+            _waitTimer = 0f;
+            ClearStuck();
+            _state = EcholocatorState.Patrolling;
+        }
+
+        bool canChaseFromPatrol = !_chaseBlocked;
 
         if (_slowChaseEnabled && isAlert && canChaseFromPatrol)
         {
@@ -348,8 +359,8 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         if (_aggression != null)
         {
             _aggression.SetInterestBlocked(false);
-            _postStunChaseGate = true;
-            _postStunGainVersion = _aggression.GainVersion;
+            _chaseBlocked = true;
+            _blockedSignalVersion = _aggression.GainVersion;
         }
 
         _postStunTarget = _patrolArea.GetReachablePoint(ComputePostStunTarget((Vector2)_stunSource));
