@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class EcholocatorEnemy : EnemyBase, IStunnable
 {
-    public enum EcholocatorState { Patrolling, ChasingSlow, Chasing, Stunned }
+    public enum EcholocatorState { Patrolling, ChasingSlow, Stunned }
     public enum StunPhase { None, Rest, Awakening, Recovery }
 
     [Header("References")]
@@ -181,7 +181,6 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         Vector3 playerPos = _playerHealth.transform.position;
         float interest = _aggression.CurrentInterest;
         float slowThreshold = _aggression.EffectiveSlowThreshold;
-        float fastThreshold = _aggression.EffectiveFastThreshold;
         bool isAlert = interest >= slowThreshold;
 
         if (_stunPhase == StunPhase.None && _postStun)
@@ -237,19 +236,16 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
 
         bool canChaseFromPatrol = _state != EcholocatorState.Patrolling || ShouldChaseFromPatrol(interest, slowThreshold, _postStunChaseGate);
 
-        if (interest >= fastThreshold && canChaseFromPatrol)
-            _state = EcholocatorState.Chasing;
-        else if (_slowChaseEnabled && interest >= slowThreshold && _state != EcholocatorState.Chasing && canChaseFromPatrol)
-            _state = EcholocatorState.ChasingSlow;
-        else if (interest < slowThreshold && (_state == EcholocatorState.Chasing || _state == EcholocatorState.ChasingSlow))
-            _state = EcholocatorState.Patrolling;
-
-        if (IsStuck && (_state == EcholocatorState.Chasing || _state == EcholocatorState.ChasingSlow))
+        if (_slowChaseEnabled && isAlert && canChaseFromPatrol)
         {
-            _state = EcholocatorState.Patrolling;
-            ClearStuck();
+            _state = EcholocatorState.ChasingSlow;
+            _hasPostStunTarget = false;
+            _waitTimer = 0f;
         }
+        else
+            _state = EcholocatorState.Patrolling;
 
+        if (isAlert) _clickTimer = Mathf.Min(_clickTimer, clickInterval);
         _clickTimer -= Time.deltaTime;
         if (_clickTimer <= 0f)
         {
@@ -264,9 +260,6 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
                 break;
             case EcholocatorState.ChasingSlow:
                 UpdateChasingSlow();
-                break;
-            case EcholocatorState.Chasing:
-                UpdateChasing();
                 break;
         }
     }
@@ -425,13 +418,6 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         Vector2 target = _patrolArea.GetReachablePoint(_aggression.LastHeardPos);
         _gizmoTarget = target;
         MoveTowards(target, _settings.SlowChaseSpeed * (_postStun ? PostStunSpeedMultiplierEffective : 1f));
-    }
-
-    private void UpdateChasing()
-    {
-        Vector2 target = _patrolArea.GetReachablePoint(_aggression.LastHeardPos);
-        _gizmoTarget = target;
-        MoveTowards(target, _settings.ChaseSpeed * (_postStun ? PostStunSpeedMultiplierEffective : 1f));
     }
 
     private void DoClick(float waveRadius, Vector3 playerPos)

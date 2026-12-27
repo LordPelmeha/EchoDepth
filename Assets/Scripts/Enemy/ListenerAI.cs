@@ -198,7 +198,7 @@ public class ListenerAI : EnemyBase, IStunnable
 
         if (interest >= fastThreshold && _state != ListenerState.Stunned && canChaseFromPatrol)
             _state = ListenerState.ChasingFast;
-        else if (interest >= slowThreshold && _state != ListenerState.ChasingFast && _state != ListenerState.Stunned && canChaseFromPatrol)
+        else if (interest >= slowThreshold && _state != ListenerState.Stunned && canChaseFromPatrol)
             _state = ListenerState.ChasingSlow;
         else if (interest < slowThreshold && (_state == ListenerState.ChasingSlow || _state == ListenerState.ChasingFast))
         {
