@@ -196,7 +196,7 @@ public class ListenerAI : EnemyBase, IStunnable
 
         if (IsStuck)
         {
-            _chaseBlocked = true;
+            _chaseBlocked = _state == ListenerState.ChasingSlow || _state == ListenerState.ChasingFast || _chaseBlocked;
             _blockedSignalVersion = _aggression.GainVersion;
             _hasPatrolTarget = false;
             _hasPostStunTarget = false;
@@ -349,7 +349,7 @@ public class ListenerAI : EnemyBase, IStunnable
 
         _chaseBlocked = true;
         _blockedSignalVersion = _aggression.GainVersion;
-        _postStunTarget = _patrolArea.GetReachablePoint(ComputePostStunTarget((Vector2)_stunSource));
+        _postStunTarget = ComputePostStunTarget((Vector2)_stunSource);
         _state = ListenerState.Patrolling;
 
         _hasPostStunTarget = true;
@@ -364,7 +364,7 @@ public class ListenerAI : EnemyBase, IStunnable
         if (_hasPostStunTarget)
         {
             float postStunDist = Vector2.Distance(transform.position, _postStunTarget);
-            if (postStunDist < _listenerSettings.ArrivalDistance)
+            if (postStunDist <= _listenerSettings.ArrivalDistance)
             {
                 _hasPostStunTarget = false;
             }
@@ -395,7 +395,7 @@ public class ListenerAI : EnemyBase, IStunnable
         }
 
         float dist = Vector2.Distance(transform.position, _patrolTarget);
-        if (dist < _listenerSettings.ArrivalDistance)
+        if (dist <= _listenerSettings.ArrivalDistance)
         {
             _waitTimer = Random.Range(_listenerSettings.WaitTimeMin, _listenerSettings.WaitTimeMax);
             _gizmoTarget = _patrolTarget;
@@ -416,10 +416,10 @@ public class ListenerAI : EnemyBase, IStunnable
                 _postStunTarget = _aggression.LastHeardPos;
             }
 
-            Vector2 target = _patrolArea.GetReachablePoint(_postStunTarget);
+            Vector2 target = _postStunTarget;
             _gizmoTarget = target;
             float dist = Vector2.Distance(transform.position, target);
-            if (dist < _listenerSettings.ArrivalDistance)
+            if (dist <= _listenerSettings.ArrivalDistance)
             {
                 _hasPostStunTarget = false;
             }
@@ -430,7 +430,7 @@ public class ListenerAI : EnemyBase, IStunnable
             }
         }
 
-        Vector2 normalTarget = _patrolArea.GetReachablePoint(_aggression.LastHeardPos);
+        Vector2 normalTarget = _aggression.LastHeardPos;
         _gizmoTarget = normalTarget;
         MoveTowards(normalTarget, speed);
     }
@@ -440,7 +440,7 @@ public class ListenerAI : EnemyBase, IStunnable
         Vector2 center = _patrolArea.Center;
         _gizmoTarget = center;
         float dist = Vector2.Distance(transform.position, center);
-        if (dist < _listenerSettings.ArrivalDistance)
+        if (dist <= _listenerSettings.ArrivalDistance)
         {
             _state = ListenerState.Patrolling;
             _hasPatrolTarget = false;

@@ -237,7 +237,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
 
         if (IsStuck)
         {
-            _chaseBlocked = true;
+            _chaseBlocked = _state == EcholocatorState.ChasingSlow || _chaseBlocked;
             _blockedSignalVersion = _aggression.GainVersion;
             _hasPatrolTarget = false;
             _hasPostStunTarget = false;
@@ -363,7 +363,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
             _blockedSignalVersion = _aggression.GainVersion;
         }
 
-        _postStunTarget = _patrolArea.GetReachablePoint(ComputePostStunTarget((Vector2)_stunSource));
+        _postStunTarget = ComputePostStunTarget((Vector2)_stunSource);
         _hasPostStunTarget = true;
         _state = EcholocatorState.Patrolling;
         _hasPatrolTarget = false;
@@ -383,7 +383,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         if (_hasPostStunTarget)
         {
             float postStunDist = Vector2.Distance(transform.position, _postStunTarget);
-            if (postStunDist < _settings.ArrivalDistance)
+            if (postStunDist <= _settings.ArrivalDistance)
             {
                 _hasPostStunTarget = false;
             }
@@ -414,7 +414,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         }
 
         float dist = Vector2.Distance(transform.position, _patrolTarget);
-        if (dist < _settings.ArrivalDistance)
+        if (dist <= _settings.ArrivalDistance)
         {
             _waitTimer = Random.Range(_settings.WaitTimeMin, _settings.WaitTimeMax);
             _gizmoTarget = _patrolTarget;
@@ -427,7 +427,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
 
     private void UpdateChasingSlow()
     {
-        Vector2 target = _patrolArea.GetReachablePoint(_aggression.LastHeardPos);
+        Vector2 target = _aggression.LastHeardPos;
         _gizmoTarget = target;
         MoveTowards(target, _settings.SlowChaseSpeed * (_postStun ? PostStunSpeedMultiplierEffective : 1f));
     }

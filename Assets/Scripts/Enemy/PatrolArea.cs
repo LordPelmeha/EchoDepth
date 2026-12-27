@@ -35,23 +35,7 @@ public class PatrolArea : MonoBehaviour
 
     public Vector2 PickNextPoint()
     {
-        Vector2 pos = transform.position;
-        Vector2 candidate = _center + Random.insideUnitCircle * _patrolRadius;
-        Vector2 dir = (candidate - pos).normalized;
-        float dist = Vector2.Distance(pos, candidate);
-        var hit = Physics2D.Raycast(pos, dir, dist, WallMask);
-        if (hit.collider == null) return candidate;
-        return hit.point - dir * 0.5f;
-    }
-
-    public Vector2 GetReachablePoint(Vector2 target)
-    {
-        Vector2 pos = transform.position;
-        Vector2 dir = (target - pos).normalized;
-        float dist = Vector2.Distance(pos, target);
-        var hit = Physics2D.Raycast(pos, dir, dist, WallMask);
-        if (hit.collider == null) return target;
-        return hit.point - dir * 0.5f;
+        return _center + Random.insideUnitCircle * _patrolRadius;
     }
 
     private void OnDrawGizmosSelected()
