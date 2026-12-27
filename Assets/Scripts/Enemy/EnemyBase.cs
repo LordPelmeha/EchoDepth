@@ -17,6 +17,8 @@ public abstract class EnemyBase : MonoBehaviour
     private MaterialPropertyBlock _revealProperties;
     private static readonly int EnemyRevealId = Shader.PropertyToID("_EnemyReveal");
 
+    private readonly EnemyRoute _route = new();
+    private bool _routeFailed;
     private float _bestDistance;
     private Vector2 _progressTarget;
     private bool _trackingProgress;
@@ -40,7 +42,7 @@ public abstract class EnemyBase : MonoBehaviour
 
     public static bool HighlightTouchesEnemy(float dist, float maxRadius, float age, float duration, float echoSpeed, bool isOwnWave) => !isOwnWave && echoSpeed > 0f && dist <= maxRadius && age >= dist / echoSpeed && age < duration;
 
-    public bool IsStuck => Settings != null && _StuckTimer >= Settings.StuckTime;
+    public bool IsStuck => _routeFailed || (Settings != null && _trackingProgress && _StuckTimer >= Settings.StuckTime);
 
     protected virtual void Awake()
     {
@@ -108,6 +110,7 @@ public abstract class EnemyBase : MonoBehaviour
             return;
         }
 
+        if (_routeFailed || _Collider == null) return;
         Vector3 current = _Rigidbody.position;
         Vector3 toTarget = _MoveTarget - current;
         if (toTarget.magnitude <= Settings.ArrivalDistance)
@@ -116,51 +119,23 @@ public abstract class EnemyBase : MonoBehaviour
             return;
         }
 
-        UpdateStuckDetection(_MoveTarget, toTarget.magnitude);
-        Vector3 direction = toTarget.normalized;
-
-        int wallMask;
-        if (_physicsLayers == null)
+        Vector2 offset = _Collider.bounds.center - transform.position;
+        int mask = _physicsLayers != null ? _physicsLayers.WallMask.value : 0;
+        var result = _route.Next((Vector2)current + offset, (Vector2)_MoveTarget + offset,
+            _Collider.bounds.size, mask, Settings, out var waypoint);
+        if (result != EnemyRoute.Result.Moving)
         {
-            if (!_loggedNullPhysicsLayers)
-            {
-                Debug.LogError("PhysicsLayers not assigned", this);
-                _loggedNullPhysicsLayers = true;
-            }
-            wallMask = 0;
-        }
-        else
-        {
-            wallMask = _physicsLayers.WallMask;
-        }
-        RaycastHit2D hit = Physics2D.Raycast(current, direction, Settings.MoveRayLength, wallMask);
-        if (hit.collider != null)
-        {
-            Vector3 leftDir = Quaternion.Euler(0, 0, Settings.AvoidanceAngle) * direction;
-            Vector3 rightDir = Quaternion.Euler(0, 0, -Settings.AvoidanceAngle) * direction;
-
-            bool leftClear = Physics2D.Raycast(current, leftDir, Settings.MoveRayLength, wallMask).collider == null;
-            bool rightClear = Physics2D.Raycast(current, rightDir, Settings.MoveRayLength, wallMask).collider == null;
-
-            if (leftClear)
-                direction = leftDir;
-            else if (rightClear)
-                direction = rightDir;
-            else
-            {
-                _HasMoveTarget = false;
-                return;
-            }
+            _trackingProgress = false;
+            _routeFailed = result == EnemyRoute.Result.Unreachable;
+            return;
         }
 
-        float step = Mathf.Min(toTarget.magnitude, _MoveSpeed * Time.fixedDeltaTime);
-        Vector3 nextPos = current + direction * step;
-        _Rigidbody.MovePosition(nextPos);
-
-        if (_SpriteRenderer != null && direction.x != 0f)
-        {
-            _SpriteRenderer.flipX = direction.x < 0f;
-        }
+        waypoint -= offset;
+        UpdateStuckDetection(waypoint, Vector2.Distance(current, waypoint));
+        var next = Vector2.MoveTowards(current, waypoint, _MoveSpeed * Time.fixedDeltaTime);
+        _Rigidbody.MovePosition(next);
+        if (_SpriteRenderer != null && next.x != current.x)
+            _SpriteRenderer.flipX = next.x < current.x;
     }
 
     private void UpdateStuckDetection(Vector2 target, float distance)
@@ -187,6 +162,7 @@ public abstract class EnemyBase : MonoBehaviour
 
     protected virtual void OnDisable()
     {
+        ClearStuck();
         _allEnemies.Remove(this);
         ClearReveal();
     }
@@ -318,6 +294,8 @@ public abstract class EnemyBase : MonoBehaviour
 
     public void ClearStuck()
     {
+        _route.Cancel();
+        _routeFailed = false;
         _HasMoveTarget = false;
         _StuckTimer = 0f;
         _trackingProgress = false;
