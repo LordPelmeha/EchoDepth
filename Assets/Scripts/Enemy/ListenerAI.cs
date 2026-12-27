@@ -51,7 +51,7 @@ public class ListenerAI : EnemyBase, IStunnable
     public ListenerState CurrentState => _state;
     public float StunRemaining => _stunRemaining;
     public float HitCooldownRemaining => _hitCooldownRemaining;
-    public float WaitingTimer => _waitTimer;
+    public float WaitingTimer => _state == ListenerState.Waiting ? _hitCooldownRemaining : _waitTimer;
     public float WaitTimer => _waitTimer;
     public float PostStunTimer => _postStunTimer;
     public ListenerState StateBeforeWait => _stateBeforeWait;
@@ -176,8 +176,7 @@ public class ListenerAI : EnemyBase, IStunnable
 
         if (_state == ListenerState.Waiting)
         {
-            _waitTimer -= Time.deltaTime;
-            if (_waitTimer <= 0f)
+            if (_hitCooldownRemaining <= 0f)
             {
                 _waitTimer = 0f;
                 if (interest >= fastThreshold && ShouldChaseFromPatrol(interest, slowThreshold, _postStunChaseGate))
@@ -246,12 +245,12 @@ public class ListenerAI : EnemyBase, IStunnable
         if (_pendingHit)
         {
             _pendingHit = false;
-            if (_playerHealth != null && !_playerHealth.IsDead && IsActive() && _waitTimer <= 0f && _hitCooldownRemaining <= 0f)
+            if (_playerHealth != null && !_playerHealth.IsDead && IsActive() && _hitCooldownRemaining <= 0f)
             {
                 _playerHealth.TakeDamage(_listenerSettings.Damage);
                 _stateBeforeWait = _state;
                 _state = ListenerState.Waiting;
-                _waitTimer = _listenerSettings.PostHitWaitDuration;
+                _hitCooldownRemaining = _listenerSettings.PostHitWaitDuration;
             }
         }
 
@@ -264,7 +263,6 @@ public class ListenerAI : EnemyBase, IStunnable
         if (_playerHealth == null) return;
         if (_playerHealth.IsDead) return;
         if (!IsActive()) return;
-        if (_waitTimer > 0f) return;
         if (_hitCooldownRemaining > 0f) return;
         if (collision == null) return;
 
@@ -553,7 +551,7 @@ public class ListenerAI : EnemyBase, IStunnable
         }
         _hasPatrolTarget = false;
         _waitTimer = 0f;
-        _waitTimer = 0f;
+        _pendingHit = false;
         _hitCooldownRemaining = _listenerSettings != null ? _listenerSettings.PostHitWaitDuration : 0f;
         _echoAccumulatedDistance = 0f;
         _echoLastPosition = transform.position;
