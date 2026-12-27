@@ -288,7 +288,10 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         base.FixedUpdate();
     }
 
-    private void OnCollisionStay2D(Collision2D collision)
+    private void OnCollisionEnter2D(Collision2D collision) => QueueContact(collision);
+    private void OnCollisionStay2D(Collision2D collision) => QueueContact(collision);
+
+    private void QueueContact(Collision2D collision)
     {
         if (_settings == null) return;
         if (_playerHealth == null) return;
@@ -323,6 +326,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         _hasPatrolTarget = false;
         _hasPostStunTarget = false;
         _waitTimer = 0f;
+        _pendingHit = false;
         _postStun = false;
         _postStunTimer = 0f;
 

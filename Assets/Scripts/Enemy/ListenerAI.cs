@@ -257,7 +257,10 @@ public class ListenerAI : EnemyBase, IStunnable
         base.FixedUpdate();
     }
 
-    private void OnCollisionStay2D(Collision2D collision)
+    private void OnCollisionEnter2D(Collision2D collision) => QueueContact(collision);
+    private void OnCollisionStay2D(Collision2D collision) => QueueContact(collision);
+
+    private void QueueContact(Collision2D collision)
     {
         if (_listenerSettings == null) return;
         if (_playerHealth == null) return;
@@ -289,6 +292,7 @@ public class ListenerAI : EnemyBase, IStunnable
         }
 
         _waitTimer = 0f;
+        _pendingHit = false;
         _postStun = false;
         _postStunTimer = 0f;
 
