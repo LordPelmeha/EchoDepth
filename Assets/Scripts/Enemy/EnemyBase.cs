@@ -17,7 +17,9 @@ public abstract class EnemyBase : MonoBehaviour
     private MaterialPropertyBlock _revealProperties;
     private static readonly int EnemyRevealId = Shader.PropertyToID("_EnemyReveal");
 
-    private Vector3 _LastPosition;
+    private float _bestDistance;
+    private Vector2 _progressTarget;
+    private bool _trackingProgress;
     private float _StuckTimer;
     private bool _loggedNullPhysicsLayers;
     private bool _loggedNullEnemyBaseSettings;
@@ -56,7 +58,7 @@ public abstract class EnemyBase : MonoBehaviour
             _SpriteRenderer.sprite = Sprite.Create(tex, new Rect(0, 0, 32, 32), new Vector2(0.5f, 0.5f), 32f);
         }
 
-        _LastPosition = _Rigidbody != null ? _Rigidbody.position : transform.position;
+        _trackingProgress = false;
 
         ClearReveal();
     }
@@ -100,16 +102,21 @@ public abstract class EnemyBase : MonoBehaviour
             }
             return;
         }
-        if (!_HasMoveTarget || _Rigidbody == null) return;
+        if (!_HasMoveTarget || _Rigidbody == null)
+        {
+            ClearStuck();
+            return;
+        }
 
         Vector3 current = _Rigidbody.position;
         Vector3 toTarget = _MoveTarget - current;
         if (toTarget.magnitude <= Settings.ArrivalDistance)
         {
-            _HasMoveTarget = false;
+            ClearStuck();
             return;
         }
 
+        UpdateStuckDetection(_MoveTarget, toTarget.magnitude);
         Vector3 direction = toTarget.normalized;
 
         int wallMask;
@@ -156,18 +163,17 @@ public abstract class EnemyBase : MonoBehaviour
         }
     }
 
-    private void UpdateStuckDetection()
+    private void UpdateStuckDetection(Vector2 target, float distance)
     {
-        Vector3 current = _Rigidbody != null ? _Rigidbody.position : transform.position;
-        if (Vector3.Distance(current, _LastPosition) < Settings.StuckDistance)
+        if (!_trackingProgress || target != _progressTarget || _bestDistance - distance >= Settings.StuckDistance)
         {
-            _StuckTimer += Time.deltaTime;
-        }
-        else
-        {
+            _trackingProgress = true;
+            _progressTarget = target;
+            _bestDistance = distance;
             _StuckTimer = 0f;
+            return;
         }
-        _LastPosition = current;
+        _StuckTimer += Time.fixedDeltaTime;
     }
 
     private static readonly List<EnemyBase> _allEnemies = new List<EnemyBase>();
@@ -314,7 +320,7 @@ public abstract class EnemyBase : MonoBehaviour
     {
         _HasMoveTarget = false;
         _StuckTimer = 0f;
-        _LastPosition = _Rigidbody != null ? _Rigidbody.position : transform.position;
+        _trackingProgress = false;
     }
 
     public void MoveTowards(Vector3 target, float speed)
