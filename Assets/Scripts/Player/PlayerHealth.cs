@@ -89,10 +89,13 @@ public class PlayerHealth : MonoBehaviour
 
     public void TakeDamage(int amount) => TryTakeDamage(amount);
 
+    public static bool CanAcceptHit(bool dead, int amount, double now, double protectedUntil)
+        => !dead && amount > 0 && now >= protectedUntil;
+
     public bool TryTakeDamage(int amount)
     {
         double now = Time.timeAsDouble;
-        if (_isDead || amount <= 0 || now < _protectedUntil) return false;
+        if (!CanAcceptHit(_isDead, amount, now, _protectedUntil)) return false;
         if (_healthSettings == null)
         {
             if (!_loggedNullHealthSettings)

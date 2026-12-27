@@ -5,6 +5,60 @@ using UnityEditor;
 
 public class EcholocatorTests
 {
+    [Test]
+    public void ProtectionEndsExactlyAtDeadline()
+    {
+        Assert.IsFalse(PlayerHealth.CanAcceptHit(false, 1, 0.99, 1));
+        Assert.IsTrue(PlayerHealth.CanAcceptHit(false, 1, 1, 1));
+        Assert.IsFalse(PlayerHealth.CanAcceptHit(true, 1, 2, 1));
+        Assert.IsFalse(PlayerHealth.CanAcceptHit(false, 0, 2, 1));
+    }
+
+    [Test]
+    public void SonarRequiresMovementAtContact()
+    {
+        Assert.IsFalse(EcholocatorRules.DetectsMovement(0f));
+        Assert.IsTrue(EcholocatorRules.DetectsMovement(Vector2.left.sqrMagnitude));
+    }
+
+    [Test]
+    public void RouteDetoursAndRejectsSolidDestination()
+    {
+        var settings = ScriptableObject.CreateInstance<ListenerSettings>();
+        var wall = new GameObject("RouteTestWall");
+        try
+        {
+            wall.layer = LayerMask.NameToLayer("Walls");
+            int mask = 1 << wall.layer;
+            Vector2 center = new Vector2(300, 300);
+            wall.transform.position = center;
+            wall.AddComponent<BoxCollider2D>().size = new Vector2(1, 4);
+            Physics2D.SyncTransforms();
+            var route = new EnemyRoute();
+            var point = center + Vector2.left * 2;
+            var target = center + Vector2.right * 2;
+            Assert.AreEqual(EnemyRoute.Result.Unreachable,
+                route.Next(point, center, Vector2.one, mask, settings, out _));
+
+            route = new EnemyRoute();
+            for (int i = 0; i < 100 && point != target; i++)
+            {
+                var result = route.Next(point, target, Vector2.one, mask, settings, out var next);
+                Assert.AreNotEqual(EnemyRoute.Result.Unreachable, result);
+                if (result == EnemyRoute.Result.Searching) continue;
+                var delta = next - point;
+                Assert.IsFalse(Physics2D.BoxCast(point, Vector2.one, 0, delta.normalized, delta.magnitude, mask));
+                point = next;
+            }
+            Assert.AreEqual(target, point);
+        }
+        finally
+        {
+            Object.DestroyImmediate(wall);
+            Object.DestroyImmediate(settings);
+        }
+    }
+
     // Pure
     [Test]
     public void HearingRadius_EqualsWaveRadius()
