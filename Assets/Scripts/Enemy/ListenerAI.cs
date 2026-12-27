@@ -248,6 +248,7 @@ public class ListenerAI : EnemyBase, IStunnable
             if (_playerHealth != null && !_playerHealth.IsDead && IsActive() && _hitCooldownRemaining <= 0f &&
                 _playerHealth.TryTakeDamage(_listenerSettings.Damage))
             {
+                ClearStuck();
                 _stateBeforeWait = _state;
                 _state = ListenerState.Waiting;
                 _hitCooldownRemaining = _listenerSettings.PostHitWaitDuration;

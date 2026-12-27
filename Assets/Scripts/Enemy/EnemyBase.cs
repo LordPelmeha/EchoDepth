@@ -72,7 +72,7 @@ public abstract class EnemyBase : MonoBehaviour
             }
             return;
         }
-        UpdateStuckDetection();
+        _HasMoveTarget = false;
     }
 
     protected virtual void LateUpdate()
@@ -104,7 +104,7 @@ public abstract class EnemyBase : MonoBehaviour
 
         Vector3 current = _Rigidbody.position;
         Vector3 toTarget = _MoveTarget - current;
-        if (toTarget.sqrMagnitude < 0.0001f)
+        if (toTarget.magnitude <= Settings.ArrivalDistance)
         {
             _HasMoveTarget = false;
             return;
@@ -146,10 +146,9 @@ public abstract class EnemyBase : MonoBehaviour
             }
         }
 
-        Vector3 nextPos = current + direction * _MoveSpeed * Time.fixedDeltaTime;
+        float step = Mathf.Min(toTarget.magnitude, _MoveSpeed * Time.fixedDeltaTime);
+        Vector3 nextPos = current + direction * step;
         _Rigidbody.MovePosition(nextPos);
-
-        _HasMoveTarget = false;
 
         if (_SpriteRenderer != null && direction.x != 0f)
         {
@@ -313,6 +312,7 @@ public abstract class EnemyBase : MonoBehaviour
 
     public void ClearStuck()
     {
+        _HasMoveTarget = false;
         _StuckTimer = 0f;
         _LastPosition = _Rigidbody != null ? _Rigidbody.position : transform.position;
     }
