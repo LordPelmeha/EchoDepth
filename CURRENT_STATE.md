@@ -156,10 +156,10 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 
 #### `EnemyBase.cs`
 - Базовый абстрактный класс: ссылки `_Rigidbody`, `_SpriteRenderer`, `_Collider`, `_physicsLayers` (PhysicsLayers).
-- Параметры движения/застревания (`MoveRayLength`, `AvoidanceAngle`, `StuckDistance`, `StuckTime`) — из `EnemyBaseSettings` SO через абстрактное свойство `Settings` (K4). `WaitTimeMin/Max`, `ArrivalDistance` тоже в `EnemyBaseSettings`.
+- EnemyBaseSettings хранит NavigationCell (0.5), NodesPerStep (48 на врага), RepathInterval (0.25 с), StuckDistance, StuckTime и ArrivalDistance.
 - Генерация спрайта-заглушки (красный квадрат 32×32), если спрайт не назначен.
-- Движение: `MoveTowards(target, speed)` ... raycast по `PhysicsLayers.WallMask`.
-- Обнаружение застревания: если смещение < `StuckDistance` дольше `StuckTime` → `IsStuck`.
+- EnemyRoute проверяет прямой путь через BoxCast по WallMask с габаритами врага. При препятствии запускается пошаговый A* на общей сетке статических стен. После изменения геометрии требуется обновить снимок WallPolygonProvider.Capture().
+- Застревание определяется по прогрессу к очередной точке на физических шагах движения. После отказа маршрута погоня блокируется до нового сигнала или снижения интереса ниже порога.
 - `ClearStuck()`.
 - Видимость врага: EnemyBase проверяет все активные чужие волны через ближайшую точку спрайта и Physics2D.Raycast по WallMask. Первая успешная проверка каждой волны запускает индивидуальное затухание от Power до 0 за HighlightDuration профиля, начиная с момента попадания. Повторное попадание той же волны не обновляет таймер. Пересекающиеся подсветки объединяются по максимуму яркости. MaterialPropertyBlock передаёт яркость в отдельную ветку EchoReveal. ClearAllWaves сбрасывает подсветку врагов. В проходе EchoReveal используется Cull Off, поскольку flipX при движении влево меняет ориентацию спрайта и при Cull Back он исчезает.
 
@@ -167,7 +167,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - Отслеживает интерес врага (`_currentInterest`) на основе эхо-волн из `EchoSystem`.
 - Параметры (`DecayRate`, пороги slow/fast, `InterestMax`, `BlockByWalls`, `InterestGainMultiplier`) — из `AggressionSettings` SO (`_aggressionSettings`); стена — из `PhysicsLayers.WallMask` (`_physicsLayers`). `_wallMask` удалён (K4).
 - В `Update`: интерес затухает (всегда, в т.ч. в стане); для каждой новой волны (по `Id`) проверяет, достигла ли волна врага, в слухе ли он и нет ли стены; при попадании увеличивает интерес на `ComputeInterestGain(wave.Energy, InterestGainMultiplier)` (множитель — только для волн), запоминает `LastHeardPos = wave.Origin`. `AddInterest` (ретрансляция) — без множителя.
-- `SetInterestBlocked` (B3): в стане приросты волн и `AddInterest` пропускаются, затухание продолжается. `GainVersion` инкрементируется только при успешном приросте (не при блокировке/отключённых приростах/клампе в no-op).
+- Во время стана интерес только затухает. Каждый принятый положительный сигнал обновляет GainVersion и точку шума даже на максимуме интереса.
 - Слух: базовый радиус задаётся один раз Слухачом через `SetBaseHearingRadius` (единственная точка валидации: ≤0/NaN → LogError один раз, база 0); текущий радиус — гейт волн. Эхолокатор выставляет текущий каждый кадр сам.
 - `IsAggressive`, `SetAggressive`, эффективные пороги (`EffectiveThreshold`, ×`AggressiveMultiplier` в агрессивном режиме).
 - Отслеживает обработанные волны в `HashSet<int>`.
@@ -175,7 +175,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 #### `ListenerAI.cs`
 - Наследует `EnemyBase`, реализует `IStunnable`. Основной враг «Слухач».
 - Параметры скоростей/стана/пост-стана — из `ListenerSettings` SO (`_listenerSettings`, наследует `EnemyBaseSettings`); ссылка `_aggression` на `EnemyAggression`. Времена ожидания патруля (`WaitTimeMin/Max`) — из `ListenerSettings` (раньше в `PatrolArea`).
-- Состояния: `Patrolling`, `ChasingSlow`, `ChasingFast`, `Returning`, `Stunned`.
+- Состояния: Patrolling, ChasingSlow, ChasingFast, Returning, Stunned, Waiting. Пауза патруля и восстановление после удара независимы.
 - Фазы оглушения: `Rest` (`StunRestDuration`), `Awakening` (`StunAwakeningDuration`), `Recovery` (`StunRecoveryDuration`), затем `EndStun`.
 - Патрулирование: по `PatrolArea`, ожидание `WaitTimeMin..WaitTimeMax`.
 - Преследование: к `LastHeardPos` через `PatrolArea.GetReachablePoint`.
@@ -188,7 +188,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - Застревание во время преследования → `Returning`.
 
 #### `EcholocatorEnemy.cs`
-- Эхолокатор: патруль, щелчки (`Calm`/`AlertWaveRadius`, интервал по алерту), состояния `Patrolling`/`ChasingSlow`/`Chasing`/`Stunned`, контактный урон как у Слухача.
+- Эхолокатор медленно проверяет последнюю обнаруженную позицию, чаще щёлкает при тревоге и возвращается к патрулю при потере интереса. Импульс проверяет движение игрока при встрече фронта с игроком и учитывает стену между источником и игроком.
 - Ретрансляция вариант A: сосед получает `NeighborInterestGain` (без множителя), только если игрок в его радиусе слуха и нет стен игрок→получатель и эхолокатор→получатель; заблокированный флагом получатель пропускается всегда. `LastHeardPos` получателя = позиция игрока.
 - Пост-стан паритет со Слухачом: интерес заблокирован в стане, цель после стана — точка выстрела, гейт погони тот же; окно `_postStunDuration` — скорости ×`PostStunSpeedMultiplier`, радиус клика ×`PostStunClickRadiusMultiplier` (единый `currentWaveRadius`: слух, волна, ретрансляция).
 - Застревание в погоне → `Patrolling`.
@@ -200,8 +200,8 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 
 #### `PatrolArea.cs`
 - Зона патрулирования: центр, радиус (`_patrolRadius`, остаётся на компоненте), маска стен через `PhysicsLayers`.
-- `PickNextPoint()`: случайная точка в круге, проверка прямой видимости (raycast), при стене — точка у стены.
-- `GetReachablePoint(target)`: срезка пути до стены.
+- PickNextPoint выбирает исходную точку в круге. EnemyRoute ищет обход и для патруля, и для погони, и для возврата после стана.
+- Оба врага обрабатывают Enter и Stay через отложенный удар. PlayerHealthSettings.InvulnerabilityDuration задаёт общую защиту после попадания (1 с).
 - Времена ожидания (`MinWaitTime`/`MaxWaitTime`) перенесены в `ListenerSettings` (K4); поля удалены.
 
 #### `PatrolPath.cs`
@@ -282,7 +282,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - [x] Каждый звук порождает эхо-фронт с соответствующим MaxRadius.
 - [x] SoundManager с рассылкой SoundEvent слушателям.
 - [x] Базовый враг «Слухач»: патрулирование по зоне, реакция на эхо-волны, агрессия, преследование slow/fast, возврат.
-- [x] Эхолокатор: патруль, щелчки, ретрансляция вариант A, медленная/быстрая погоня, пост-стан окно (скорости/клик × множители), гейт погони после стана.
+- [x] Эхолокатор: патруль, обнаружение движения на фронте, ретрансляция, медленное приближение, усиление после стана.
 - [x] Оглушение тазером (фазы Rest/Awakening/Recovery, визуал, пост-оглушение).
 - [x] Тазер: заряды, перезарядка, луч, шум; параметры перенесены в `TaserSettings` SO (K3).
 - [x] Патрульная зона (PatrolArea) со случайными точками и проверкой стен.
@@ -296,7 +296,7 @@ EchoSystem.GetActiveWaves() → EnemyAggression.Update()
 - [ ] Звуковой дизайн (пространственное аудио, клипы, музыка) — только заглушки.
 - [ ] Призрак-память карты (тусклые контуры после затухания).
 - [ ] Аккустика этажей (распространение звука в зависимости от геометрии).
-- [ ] Смерть при контакте с врагом.
+- [x] Контактный урон: 2 HP, по 1 за удар, при смерти загружается MainMenu.
 - [ ] FMOD/аудио-движок (сейчас AudioClip).
 - [ ] Анимации Слухача.
 - [ ] Разделение шум/видимость (NoiseRadius vs VisibilityRadius).
