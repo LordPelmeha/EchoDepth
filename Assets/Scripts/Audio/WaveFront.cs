@@ -13,6 +13,7 @@ public class WaveFront
     public float Power;
     public Color Color;
     public bool IsPlayerWave;
+    public float HighlightDuration;
     public float AfterglowDuration;
     public float AfterglowFloor;
 

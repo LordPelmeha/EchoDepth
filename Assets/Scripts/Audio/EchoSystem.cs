@@ -1207,6 +1207,9 @@ public class EchoSystem : MonoBehaviour
             Power = Mathf.Clamp01(power),
             Color = color,
             IsPlayerWave = (owner != null && _Player != null && owner == _Player.gameObject),
+            HighlightDuration = highlightDuration > 0f
+                ? highlightDuration
+                : (_echoSettings.EchoSpeed > 0f ? maxRadius / _echoSettings.EchoSpeed : 0f),
             AfterglowDuration = _echoSettings.AfterglowDuration,
             AfterglowFloor = _echoSettings.AfterglowFloor
         };
@@ -1360,6 +1363,8 @@ public class EchoSystem : MonoBehaviour
 
     public void ClearAllWaves()
     {
+        foreach (var enemy in EnemyBase.AllEnemies)
+            if (enemy != null) enemy.ClearReveal();
         _fronts.Clear();
         _nextWaveId = 0;
         _highlights.Clear();

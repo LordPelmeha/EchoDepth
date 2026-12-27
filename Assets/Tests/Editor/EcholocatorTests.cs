@@ -162,6 +162,16 @@ public class EcholocatorTests
     // Visibility: pure predicates (own wave never opens the enemy)
 
     [Test]
+    public void RevealBrightness_FadesFromHitTime()
+    {
+        Assert.AreEqual(0.8f, EnemyBase.RevealBrightness(0.8f, 2f, 0f), 0.0001f);
+        Assert.AreEqual(0.4f, EnemyBase.RevealBrightness(0.8f, 2f, 1f), 0.0001f);
+        Assert.AreEqual(0f, EnemyBase.RevealBrightness(0.8f, 2f, 2f));
+        Assert.AreEqual(0f, EnemyBase.RevealBrightness(0.8f, 2f, 3f));
+        Assert.AreEqual(0f, EnemyBase.RevealBrightness(0.8f, 0f, 0f));
+    }
+
+    [Test]
     public void WaveTouchesEnemy_OwnWaveNeverTouches()
     {
         Assert.IsFalse(EnemyBase.WaveTouchesEnemy(0f, 10f, true));

@@ -1,5 +1,9 @@
 # Решения (отступления от GDD / плана)
 
+## 2026-12-27 — Независимая подсветка врагов
+
+По согласованию с лидом яркость врага определяется попаданием чужих волн и затухает с момента попадания. Собственные волны больше не усиливают уже открытого врага. Причина — устранение мерцания из-за двух независимых проверок видимости и смены глобальных волн шейдера.
+
 ## 2026-11-29 — K4: ссылка AggressionSettings перенесена с ListenerSettings на EnemyAggression
 
 - **Что:** В `BEAM_TASKS_round1.md` таблица предполагала ссылку `Aggression` (AggressionSettings) внутри `ListenerSettings`. В K4 ссылка назначается напрямую на компонент `EnemyAggression` (`[SerializeField] private AggressionSettings _aggressionSettings`), как `PhysicsLayers` на `EnemyBase`. В `ListenerSettings` поля агрессии нет.

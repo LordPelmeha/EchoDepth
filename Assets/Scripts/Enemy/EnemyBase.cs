@@ -12,8 +12,10 @@ public abstract class EnemyBase : MonoBehaviour
     [Header("Debug Visual")]
     [SerializeField] private Color _DebugColor = Color.red;
 
-    private readonly List<WaveFront> _visibilityWaves = new List<WaveFront>();
-    private readonly List<EchoHighlight> _visibilityHighlights = new List<EchoHighlight>();
+    private readonly Dictionary<WaveFront, float> _revealHits = new Dictionary<WaveFront, float>();
+    private readonly List<WaveFront> _expiredRevealHits = new List<WaveFront>();
+    private MaterialPropertyBlock _revealProperties;
+    private static readonly int EnemyRevealId = Shader.PropertyToID("_EnemyReveal");
 
     private Vector3 _LastPosition;
     private float _StuckTimer;
@@ -56,7 +58,7 @@ public abstract class EnemyBase : MonoBehaviour
 
         _LastPosition = _Rigidbody != null ? _Rigidbody.position : transform.position;
 
-        if (_SpriteRenderer != null) _SpriteRenderer.enabled = false;
+        ClearReveal();
     }
 
     protected virtual void Update()
@@ -169,9 +171,6 @@ public abstract class EnemyBase : MonoBehaviour
         _LastPosition = current;
     }
 
-    private int _visibilityGraceFrames;
-    private bool _wasLitLastFrame;
-
     private static readonly List<EnemyBase> _allEnemies = new List<EnemyBase>();
 
     public static IReadOnlyList<EnemyBase> AllEnemies => _allEnemies;
@@ -184,6 +183,7 @@ public abstract class EnemyBase : MonoBehaviour
     protected virtual void OnDisable()
     {
         _allEnemies.Remove(this);
+        ClearReveal();
     }
 
     public bool IsLitByWave(WaveFront wave)
@@ -215,58 +215,76 @@ public abstract class EnemyBase : MonoBehaviour
             Mathf.Clamp(origin.y, b.min.y, b.max.y));
     }
 
-    private float DistanceToSprite(Vector2 origin)
+    public static float RevealBrightness(float power, float duration, float elapsed)
     {
-        return Vector2.Distance(origin, NearestSpritePoint(origin));
+        if (duration <= 0f || elapsed >= duration) return 0f;
+        return Mathf.Clamp01(power) * (1f - Mathf.Clamp01(elapsed / duration));
     }
 
     private void UpdateVisibility()
     {
         var echo = EchoSystem.Instance;
-        if (echo == null)
+        if (echo == null || !echo.isActiveAndEnabled)
         {
-        if (_SpriteRenderer != null) _SpriteRenderer.enabled = false;
+            ClearReveal();
             return;
         }
 
-        bool lit = false;
-
-        echo.CopySelectedWavesForShader(_visibilityWaves);
-        foreach (var wave in _visibilityWaves)
+        float now = Time.time;
+        var waves = echo.GetActiveWaves();
+        foreach (var wave in waves)
         {
-            if (wave == null) continue;
-            if (wave.Owner == gameObject) continue;
+            if (wave == null || wave.Owner == gameObject || wave.HighlightDuration <= 0f ||
+                wave.Power <= 0f || _revealHits.ContainsKey(wave)) continue;
+
             Vector2 nearest = NearestSpritePoint(wave.Origin);
-            float dist = Vector2.Distance(wave.Origin, nearest);
-            if (dist > wave.Radius) continue;
-            if (IsWallBlocked(wave.Origin, nearest, dist)) continue;
-            lit = true;
-            break;
+            float distance = Vector2.Distance(wave.Origin, nearest);
+            if (!WaveTouchesEnemy(distance, wave.Radius, false)) continue;
+            if (IsWallBlocked(wave.Origin, nearest, distance)) continue;
+
+            _revealHits.Add(wave, now);
         }
 
-        if (!lit)
+        float brightness = 0f;
+        _expiredRevealHits.Clear();
+        foreach (var hit in _revealHits)
         {
-            echo.CopySelectedHighlightsForShader(_visibilityHighlights);
-            float echoSpeed = echo.EchoSpeed;
-            foreach (var highlight in _visibilityHighlights)
-            {
-                if (highlight == null) continue;
-                if (highlight.Owner == gameObject) continue;
+            var wave = hit.Key;
+            float contribution = RevealBrightness(wave.Power, wave.HighlightDuration, now - hit.Value);
+            brightness = Mathf.Max(brightness, contribution);
 
-                Vector2 nearest = NearestSpritePoint(highlight.Origin);
-                float dist = Vector2.Distance(highlight.Origin, nearest);
-                if (dist > highlight.MaxRadius) continue;
-                if (echoSpeed <= 0f) continue;
-                float hitTime = dist / echoSpeed;
-                if (highlight.Age < hitTime) continue;
-                if (highlight.Age >= highlight.HighlightDuration) continue;
-                if (IsWallBlocked(highlight.Origin, nearest, dist)) continue;
-                lit = true;
+            // Keep the hit recorded until the wave disappears, even after its reveal expires.
+            if (contribution > 0f) continue;
+            bool waveActive = false;
+            foreach (var activeWave in waves)
+            {
+                if (activeWave != wave) continue;
+                waveActive = true;
                 break;
             }
+            if (!waveActive) _expiredRevealHits.Add(wave);
         }
+        foreach (var wave in _expiredRevealHits)
+            _revealHits.Remove(wave);
 
-        if (_SpriteRenderer != null) _SpriteRenderer.enabled = lit;
+        ApplyReveal(brightness);
+    }
+
+    public void ClearReveal()
+    {
+        _revealHits.Clear();
+        _expiredRevealHits.Clear();
+        ApplyReveal(0f);
+    }
+
+    private void ApplyReveal(float brightness)
+    {
+        if (_SpriteRenderer == null) return;
+        if (_revealProperties == null) _revealProperties = new MaterialPropertyBlock();
+        _SpriteRenderer.GetPropertyBlock(_revealProperties);
+        _revealProperties.SetVector(EnemyRevealId, new Vector4(1f, brightness, 0f, 0f));
+        _SpriteRenderer.SetPropertyBlock(_revealProperties);
+        _SpriteRenderer.enabled = brightness > 0f;
     }
 
     private bool IsWallBlocked(Vector2 origin, Vector2 target, float dist)

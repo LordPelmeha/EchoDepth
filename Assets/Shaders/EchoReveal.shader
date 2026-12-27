@@ -4,6 +4,7 @@ Shader "Echo Depth/EchoReveal"
     {
         _MainTex ("Texture", 2D) = "white" {}
         _ContourColor ("Contour Color", Color) = (1,1,1,1)
+        [PerRendererData] _EnemyReveal ("Enemy Reveal", Vector) = (0,0,0,0)
     }
     SubShader
     {
@@ -13,6 +14,7 @@ Shader "Echo Depth/EchoReveal"
         {
             Name "ForwardLit"
             Tags { "LightMode" = "Universal2D" }
+            Cull Off
 
             HLSLPROGRAM
             #pragma vertex vert
@@ -28,6 +30,7 @@ Shader "Echo Depth/EchoReveal"
             CBUFFER_START(UnityPerMaterial)
                 float4 _ContourColor;
                 float4 _MainTex_ST;
+                float4 _EnemyReveal;
             CBUFFER_END
 
             CBUFFER_START(GlobalEchoData)
@@ -81,6 +84,13 @@ Shader "Echo Depth/EchoReveal"
                 if (_EditMode > 0.5)
                 {
                     return half4(_ContourColor.rgb * tex.rgb, tex.a);
+                }
+
+                // Enemy visibility and fade are determined once by EnemyBase.
+                if (_EnemyReveal.x > 0.5)
+                {
+                    if (_EnemyReveal.y <= 0) discard;
+                    return half4(_ContourColor.rgb * tex.rgb * _EnemyReveal.y, tex.a);
                 }
 
                 float2 worldPosXY = input.worldPos.xy;
