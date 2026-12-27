@@ -46,7 +46,8 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
     private bool _loggedInvalidPostStunSpeedMultiplier;
     private bool _loggedInvalidPostStunClickRadiusMultiplier;
 
-    private Collider2D[] _neighborBuffer = new Collider2D[64];
+    private readonly System.Collections.Generic.HashSet<WaveFront> _resolvedClicks = new();
+    private Rigidbody2D _playerBody;
 
     private bool _loggedNullSettings;
     private bool _loggedNullPatrolArea;
@@ -70,6 +71,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
     protected override void Awake()
     {
         base.Awake();
+        if (_playerHealth != null) _playerBody = _playerHealth.GetComponent<Rigidbody2D>();
         if (_patrolArea == null) _patrolArea = GetComponent<PatrolArea>();
         if (_aggression == null) _aggression = GetComponent<EnemyAggression>();
         if (_SpriteRenderer != null)
@@ -178,7 +180,6 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
             if (_hitCooldownRemaining < 0f) _hitCooldownRemaining = 0f;
         }
 
-        Vector3 playerPos = _playerHealth.transform.position;
         float interest = _aggression.CurrentInterest;
         float slowThreshold = _aggression.EffectiveSlowThreshold;
         bool isAlert = interest >= slowThreshold;
@@ -249,7 +250,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         _clickTimer -= Time.deltaTime;
         if (_clickTimer <= 0f)
         {
-            DoClick(currentWaveRadius, playerPos);
+            DoClick(currentWaveRadius);
             _clickTimer = clickInterval;
         }
 
@@ -420,7 +421,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         MoveTowards(target, _settings.SlowChaseSpeed * (_postStun ? PostStunSpeedMultiplierEffective : 1f));
     }
 
-    private void DoClick(float waveRadius, Vector3 playerPos)
+    private void DoClick(float waveRadius)
     {
         var echo = EchoSystem.Instance;
         if (echo != null)
@@ -428,40 +429,43 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
             echo.TriggerEcho(transform.position, waveRadius, gameObject, _settings.ClickWavePower, Color.red, _settings.HighlightDuration);
         }
 
-        float playerDistance = Vector2.Distance(transform.position, playerPos);
-        if (playerDistance > waveRadius) return;
+    }
 
-        int count = Physics2D.OverlapCircleNonAlloc(transform.position, waveRadius, _neighborBuffer);
-        for (int i = 0; i < count; i++)
+    protected override void LateUpdate()
+    {
+        base.LateUpdate();
+        var echo = EchoSystem.Instance;
+        if (echo == null || !_playerBody || !_aggression || !_patrolArea || !_settings) return;
+
+        var waves = echo.GetActiveWaves();
+        _resolvedClicks.RemoveWhere(click => !System.Linq.Enumerable.Contains(waves, click));
+        Vector2 player = _playerBody.position;
+        foreach (var wave in waves)
         {
-            var col = _neighborBuffer[i];
-            if (col == null) continue;
-            var neighborAgg = col.GetComponent<EnemyAggression>();
-            if (neighborAgg == null) continue;
-            if (neighborAgg == _aggression) continue;
-            if (neighborAgg.IsInterestBlocked) continue;
+            if (wave.Owner != gameObject || _resolvedClicks.Contains(wave)) continue;
+            bool reached = Vector2.Distance(wave.Origin, player) <= wave.Radius;
+            if (!reached && wave.Radius < wave.MaxRadius && IsActive()) continue;
 
-            Vector2 neighborPos = col.transform.position;
-            float playerToNeighbor = Vector2.Distance(playerPos, neighborPos);
-            if (!EcholocatorRules.NeighborShouldGainInterest(playerToNeighbor, neighborAgg.HearingRadius)) continue;
+            // Resolve once, even when the player was still or shielded at the front.
+            _resolvedClicks.Add(wave);
+            if (!reached || !IsActive() || _playerHealth.IsDead ||
+                !EcholocatorRules.DetectsMovement(_playerBody.linearVelocity.sqrMagnitude)) continue;
+            if (Physics2D.Linecast(wave.Origin, player, _patrolArea.WallMask)) continue;
 
-            if (neighborAgg.BlockByWalls)
+            _aggression.AddInterest(_aggression.EffectiveSlowThreshold + _settings.NeighborInterestGain, player);
+            foreach (var enemy in AllEnemies)
             {
-                int wallMask = _patrolArea.WallMask;
+                if (enemy == this || !enemy.TryGetComponent<EnemyAggression>(out var neighbor) ||
+                    neighbor.IsInterestBlocked) continue;
 
-                Vector2 from = transform.position;
-                float d = Vector2.Distance(from, neighborPos);
-                Vector2 dir = (neighborPos - from).normalized;
-                var hit = Physics2D.Raycast(from, dir, d, wallMask);
-                if (hit.collider != null) continue;
-
-                float playerWallDist = Vector2.Distance(playerPos, neighborPos);
-                Vector2 playerDir = (neighborPos - (Vector2)playerPos).normalized;
-                var playerHit = Physics2D.Raycast(playerPos, playerDir, playerWallDist, wallMask);
-                if (playerHit.collider != null) continue;
+                Vector2 position = enemy.transform.position;
+                if (Vector2.Distance(wave.Origin, position) > wave.MaxRadius ||
+                    !EcholocatorRules.NeighborShouldGainInterest(Vector2.Distance(player, position), neighbor.HearingRadius))
+                    continue;
+                if (neighbor.BlockByWalls && (Physics2D.Linecast(wave.Origin, position, _patrolArea.WallMask) ||
+                    Physics2D.Linecast(player, position, _patrolArea.WallMask))) continue;
+                neighbor.AddInterest(_settings.NeighborInterestGain, player);
             }
-
-            neighborAgg.AddInterest(_settings.NeighborInterestGain, (Vector2)playerPos);
         }
     }
 

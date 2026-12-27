@@ -1,5 +1,6 @@
 public static class EcholocatorRules
 {
+    public static bool DetectsMovement(float speedSquared) => speedSquared > 0f;
     public static bool IsWithinHearing(float distance, float waveRadius) => distance <= waveRadius;
     public static bool ShouldCountWave(bool isOwnWave) => !isOwnWave;
     public static bool NeighborShouldGainInterest(float playerDistance, float waveRadius) => playerDistance <= waveRadius;
