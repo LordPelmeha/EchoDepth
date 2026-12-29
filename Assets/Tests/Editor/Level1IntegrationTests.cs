@@ -31,7 +31,11 @@ public class Level1IntegrationTests
             foreach (var enemy in components.OfType<EcholocatorEnemy>())
             {
                 CheckEvent(enemy, "_clickEmitter", "EL_Clicks");
-                CheckEvent(enemy.GetComponent<SpiderAnimatorBridge>(), "_stepEmitter", "EL_Steps");
+                CheckEvent(enemy, "_stunEmitter", "SP_stun");
+                var bridge = enemy.GetComponent<SpiderAnimatorBridge>();
+                CheckEvent(bridge, "_stepEmitter", "EL_Steps");
+                CheckEvent(bridge, "_walkEmitter", "SP_walk");
+                CheckEvent(bridge, "_mandiblesEmitter", "SP_mandibles");
                 Assert.IsNotNull(enemy.GetComponentInChildren<Animator>().runtimeAnimatorController);
                 var master = new SerializedObject(enemy).FindProperty("_SpriteRenderer").objectReferenceValue;
                 Assert.AreEqual(master, new SerializedObject(enemy.GetComponent<SpiderRevealSync>())
@@ -51,5 +55,6 @@ public class Level1IntegrationTests
         Assert.IsNotNull(emitter, field);
         Assert.AreEqual(owner.gameObject, emitter.gameObject);
         Assert.AreEqual("event:/" + path, emitter.EventReference.Path);
+        Assert.IsFalse(emitter.EventReference.Guid.IsNull);
     }
 }

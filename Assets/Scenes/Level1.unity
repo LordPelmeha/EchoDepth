@@ -16542,6 +16542,9 @@ GameObject:
   - component: {fileID: 1906252228}
   - component: {fileID: 1906252227}
   - component: {fileID: 1906252226}
+  - component: {fileID: 1906252235}
+  - component: {fileID: 1906252234}
+  - component: {fileID: 1906252233}
   m_Layer: 0
   m_Name: Echolocator (1)
   m_TagString: Untagged
@@ -16567,6 +16570,7 @@ MonoBehaviour:
   _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
   _DebugColor: {r: 1, g: 0, b: 0, a: 1}
   _clickEmitter: {fileID: 1906252232}
+  _stunEmitter: {fileID: 1906252233}
   _settings: {fileID: 11400000, guid: 4e6703851c05ca04ca82df8889c98d87, type: 2}
   _patrolArea: {fileID: 1906252221}
   _aggression: {fileID: 1906252220}
@@ -16794,6 +16798,8 @@ MonoBehaviour:
   _sampleWindow: 0.15
   _attackAnimCooldown: 0.8
   _stepEmitter: {fileID: 1906252229}
+  _walkEmitter: {fileID: 1906252235}
+  _mandiblesEmitter: {fileID: 1906252234}
 --- !u!114 &1906252231
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16842,6 +16848,99 @@ MonoBehaviour:
   OverrideAttenuation: 0
   OverrideMinDistance: 1
   OverrideMaxDistance: 20
+--- !u!114 &1906252233
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1906252218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a6610d2e704f1648819acc8d7460285, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioEventEmitter
+  CollisionTag: 
+  EventReference:
+    Guid:
+      Data1: 148057121
+      Data2: 1111790417
+      Data3: 1830751144
+      Data4: -1453819993
+    Path: event:/SP_stun
+  Event: 
+  EventPlayTrigger: 0
+  EventStopTrigger: 0
+  AllowFadeout: 1
+  TriggerOnce: 0
+  Preload: 0
+  NonRigidbodyVelocity: 0
+  Params: []
+  OverrideAttenuation: 0
+  OverrideMinDistance: -1
+  OverrideMaxDistance: -1
+--- !u!114 &1906252234
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1906252218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a6610d2e704f1648819acc8d7460285, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioEventEmitter
+  CollisionTag: 
+  EventReference:
+    Guid:
+      Data1: 1516136250
+      Data2: 1280766886
+      Data3: 2088919969
+      Data4: 2115848625
+    Path: event:/SP_mandibles
+  Event: 
+  EventPlayTrigger: 0
+  EventStopTrigger: 0
+  AllowFadeout: 1
+  TriggerOnce: 0
+  Preload: 0
+  NonRigidbodyVelocity: 0
+  Params: []
+  OverrideAttenuation: 0
+  OverrideMinDistance: -1
+  OverrideMaxDistance: -1
+--- !u!114 &1906252235
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1906252218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a6610d2e704f1648819acc8d7460285, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioEventEmitter
+  CollisionTag: 
+  EventReference:
+    Guid:
+      Data1: -670481866
+      Data2: 1090592600
+      Data3: 1911945094
+      Data4: -71709258
+    Path: event:/SP_walk
+  Event: 
+  EventPlayTrigger: 0
+  EventStopTrigger: 0
+  AllowFadeout: 1
+  TriggerOnce: 0
+  Preload: 0
+  NonRigidbodyVelocity: 0
+  Params: []
+  OverrideAttenuation: 0
+  OverrideMinDistance: -1
+  OverrideMaxDistance: -1
 --- !u!1 &1920651203
 GameObject:
   m_ObjectHideFlags: 0
@@ -19489,6 +19588,9 @@ GameObject:
   - component: {fileID: 2135508108}
   - component: {fileID: 2135508107}
   - component: {fileID: 2135508106}
+  - component: {fileID: 2135508115}
+  - component: {fileID: 2135508114}
+  - component: {fileID: 2135508113}
   m_Layer: 0
   m_Name: Echolocator
   m_TagString: Untagged
@@ -19514,6 +19616,7 @@ MonoBehaviour:
   _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
   _DebugColor: {r: 1, g: 0, b: 0, a: 1}
   _clickEmitter: {fileID: 2135508112}
+  _stunEmitter: {fileID: 2135508113}
   _settings: {fileID: 11400000, guid: 4e6703851c05ca04ca82df8889c98d87, type: 2}
   _patrolArea: {fileID: 2135508101}
   _aggression: {fileID: 2135508100}
@@ -19741,6 +19844,8 @@ MonoBehaviour:
   _sampleWindow: 0.15
   _attackAnimCooldown: 0.8
   _stepEmitter: {fileID: 2135508109}
+  _walkEmitter: {fileID: 2135508115}
+  _mandiblesEmitter: {fileID: 2135508114}
 --- !u!114 &2135508111
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19789,6 +19894,99 @@ MonoBehaviour:
   OverrideAttenuation: 0
   OverrideMinDistance: 1
   OverrideMaxDistance: 20
+--- !u!114 &2135508113
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2135508098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a6610d2e704f1648819acc8d7460285, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioEventEmitter
+  CollisionTag: 
+  EventReference:
+    Guid:
+      Data1: 148057121
+      Data2: 1111790417
+      Data3: 1830751144
+      Data4: -1453819993
+    Path: event:/SP_stun
+  Event: 
+  EventPlayTrigger: 0
+  EventStopTrigger: 0
+  AllowFadeout: 1
+  TriggerOnce: 0
+  Preload: 0
+  NonRigidbodyVelocity: 0
+  Params: []
+  OverrideAttenuation: 0
+  OverrideMinDistance: -1
+  OverrideMaxDistance: -1
+--- !u!114 &2135508114
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2135508098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a6610d2e704f1648819acc8d7460285, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioEventEmitter
+  CollisionTag: 
+  EventReference:
+    Guid:
+      Data1: 1516136250
+      Data2: 1280766886
+      Data3: 2088919969
+      Data4: 2115848625
+    Path: event:/SP_mandibles
+  Event: 
+  EventPlayTrigger: 0
+  EventStopTrigger: 0
+  AllowFadeout: 1
+  TriggerOnce: 0
+  Preload: 0
+  NonRigidbodyVelocity: 0
+  Params: []
+  OverrideAttenuation: 0
+  OverrideMinDistance: -1
+  OverrideMaxDistance: -1
+--- !u!114 &2135508115
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2135508098}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a6610d2e704f1648819acc8d7460285, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: FMODUnity::FMODUnity.StudioEventEmitter
+  CollisionTag: 
+  EventReference:
+    Guid:
+      Data1: -670481866
+      Data2: 1090592600
+      Data3: 1911945094
+      Data4: -71709258
+    Path: event:/SP_walk
+  Event: 
+  EventPlayTrigger: 0
+  EventStopTrigger: 0
+  AllowFadeout: 1
+  TriggerOnce: 0
+  Preload: 0
+  NonRigidbodyVelocity: 0
+  Params: []
+  OverrideAttenuation: 0
+  OverrideMinDistance: -1
+  OverrideMaxDistance: -1
 --- !u!4 &2136165872 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5120565235853290051, guid: 8dcd932be4255224d810d6e4cf24d9b9, type: 3}

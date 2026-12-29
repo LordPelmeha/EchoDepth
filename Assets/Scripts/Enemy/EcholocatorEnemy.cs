@@ -7,6 +7,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
 
     [Header("References")]
     [SerializeField] private FMODUnity.StudioEventEmitter _clickEmitter;
+    [SerializeField] private FMODUnity.StudioEventEmitter _stunEmitter;
     [SerializeField] private EcholocatorSettings _settings;
     [SerializeField] private PatrolArea _patrolArea;
     [SerializeField] private EnemyAggression _aggression;
@@ -328,6 +329,8 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
             return;
         }
 
+        if (_state != EcholocatorState.Stunned && _stunEmitter != null)
+            _stunEmitter.Play();
         _state = EcholocatorState.Stunned;
         _hasPatrolTarget = false;
         _hasPostStunTarget = false;
