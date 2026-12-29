@@ -117,7 +117,7 @@ public class PlayerSoundSystem : MonoBehaviour
             Debug.LogError("SoundManager.Instance == null", this);
             return;
         }
-        sm.EmitSound(profile, transform.position, gameObject, type, true);
+        sm.EmitSound(profile, transform.position, gameObject, type, true, profile.HighlightDuration);
     }
 
     public void ResetState()

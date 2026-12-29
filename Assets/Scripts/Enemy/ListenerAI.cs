@@ -19,6 +19,10 @@ public class ListenerAI : EnemyBase, IStunnable
     private float _postStunTimer;
     private Vector2 _postStunTarget;
     private bool _hasPostStunTarget;
+    private bool _chaseBlocked;
+    private int _blockedSignalVersion;
+    private bool _postStunHearingBoostEnabled = true;
+    private bool _loggedInvalidPostStunHearingMultiplier;
     private MaterialPropertyBlock _mpb;
     private Color _originalColor;
     private bool _hasOriginalColor;
@@ -47,7 +51,7 @@ public class ListenerAI : EnemyBase, IStunnable
     public ListenerState CurrentState => _state;
     public float StunRemaining => _stunRemaining;
     public float HitCooldownRemaining => _hitCooldownRemaining;
-    public float WaitingTimer => _waitTimer;
+    public float WaitingTimer => _state == ListenerState.Waiting ? _hitCooldownRemaining : _waitTimer;
     public float WaitTimer => _waitTimer;
     public float PostStunTimer => _postStunTimer;
     public ListenerState StateBeforeWait => _stateBeforeWait;
@@ -64,6 +68,21 @@ public class ListenerAI : EnemyBase, IStunnable
         base.Awake();
         if (_patrolArea == null) _patrolArea = GetComponent<PatrolArea>();
         if (_aggression == null) _aggression = GetComponent<EnemyAggression>();
+        if (_listenerSettings != null && _aggression != null)
+            _aggression.SetBaseHearingRadius(_listenerSettings.HearingRadius);
+        if (_listenerSettings != null)
+        {
+            float multiplier = _listenerSettings.PostStunHearingMultiplier;
+            if (multiplier <= 0f || float.IsNaN(multiplier))
+            {
+                if (!_loggedInvalidPostStunHearingMultiplier)
+                {
+                    Debug.LogError("PostStunHearingMultiplier <= 0 or NaN, hearing boost disabled", this);
+                    _loggedInvalidPostStunHearingMultiplier = true;
+                }
+                _postStunHearingBoostEnabled = false;
+            }
+        }
         if (_SpriteRenderer != null)
         {
             _originalColor = _SpriteRenderer.color;
@@ -108,8 +127,12 @@ public class ListenerAI : EnemyBase, IStunnable
             {
                 _postStun = false;
                 _aggression.SetAggressive(false);
+                _aggression.SetHearingRadius(_aggression.BaseHearingRadius);
             }
         }
+
+        if (_chaseBlocked && ShouldReleaseChaseGate(interest, slowThreshold, _aggression.GainVersion, _blockedSignalVersion))
+            _chaseBlocked = false;
 
         if (_stunPhase != StunPhase.None)
         {
@@ -142,7 +165,7 @@ public class ListenerAI : EnemyBase, IStunnable
                 }
                 else if (_stunPhase == StunPhase.Recovery)
                 {
-                    EndStun(interest, slowThreshold, fastThreshold);
+                    EndStun();
                 }
             }
 
@@ -153,13 +176,12 @@ public class ListenerAI : EnemyBase, IStunnable
 
         if (_state == ListenerState.Waiting)
         {
-            _waitTimer -= Time.deltaTime;
-            if (_waitTimer <= 0f)
+            if (_hitCooldownRemaining <= 0f)
             {
                 _waitTimer = 0f;
-                if (interest >= fastThreshold)
+                if (interest >= fastThreshold && ShouldChaseFromPatrol(interest, slowThreshold, _chaseBlocked))
                     _state = ListenerState.ChasingFast;
-                else if (interest >= slowThreshold)
+                else if (interest >= slowThreshold && ShouldChaseFromPatrol(interest, slowThreshold, _chaseBlocked))
                     _state = ListenerState.ChasingSlow;
                 else if (_stateBeforeWait == ListenerState.ChasingSlow || _stateBeforeWait == ListenerState.ChasingFast || _stateBeforeWait == ListenerState.Returning)
                     _state = ListenerState.Returning;
@@ -172,17 +194,28 @@ public class ListenerAI : EnemyBase, IStunnable
             return;
         }
 
-        if (interest >= fastThreshold && _state != ListenerState.Stunned)
+        if (IsStuck)
+        {
+            _chaseBlocked = _state == ListenerState.ChasingSlow || _state == ListenerState.ChasingFast || _chaseBlocked;
+            _blockedSignalVersion = _aggression.GainVersion;
+            _hasPatrolTarget = false;
+            _hasPostStunTarget = false;
+            _waitTimer = 0f;
+            ClearStuck();
+            _state = _state == ListenerState.ChasingSlow || _state == ListenerState.ChasingFast
+                ? ListenerState.Returning : ListenerState.Patrolling;
+        }
+
+        bool canChaseFromPatrol = !_chaseBlocked;
+
+        if (interest >= fastThreshold && _state != ListenerState.Stunned && canChaseFromPatrol)
             _state = ListenerState.ChasingFast;
-        else if (interest >= slowThreshold && _state != ListenerState.ChasingFast && _state != ListenerState.Stunned)
+        else if (interest >= slowThreshold && _state != ListenerState.Stunned && canChaseFromPatrol)
             _state = ListenerState.ChasingSlow;
         else if (interest < slowThreshold && (_state == ListenerState.ChasingSlow || _state == ListenerState.ChasingFast))
-            _state = ListenerState.Returning;
-
-        if (IsStuck && (_state == ListenerState.ChasingSlow || _state == ListenerState.ChasingFast))
         {
             _state = ListenerState.Returning;
-            ClearStuck();
+            _hasPostStunTarget = false;
         }
 
         UpdateEchoEmission();
@@ -217,25 +250,28 @@ public class ListenerAI : EnemyBase, IStunnable
         if (_pendingHit)
         {
             _pendingHit = false;
-            if (_playerHealth != null && !_playerHealth.IsDead && IsActive() && _waitTimer <= 0f && _hitCooldownRemaining <= 0f)
+            if (_playerHealth != null && !_playerHealth.IsDead && IsActive() && _hitCooldownRemaining <= 0f &&
+                _playerHealth.TryTakeDamage(_listenerSettings.Damage))
             {
-                _playerHealth.TakeDamage(_listenerSettings.Damage);
+                ClearStuck();
                 _stateBeforeWait = _state;
                 _state = ListenerState.Waiting;
-                _waitTimer = _listenerSettings.PostHitWaitDuration;
+                _hitCooldownRemaining = _listenerSettings.PostHitWaitDuration;
             }
         }
 
         base.FixedUpdate();
     }
 
-    private void OnCollisionStay2D(Collision2D collision)
+    private void OnCollisionEnter2D(Collision2D collision) => QueueContact(collision);
+    private void OnCollisionStay2D(Collision2D collision) => QueueContact(collision);
+
+    private void QueueContact(Collision2D collision)
     {
         if (_listenerSettings == null) return;
         if (_playerHealth == null) return;
         if (_playerHealth.IsDead) return;
         if (!IsActive()) return;
-        if (_waitTimer > 0f) return;
         if (_hitCooldownRemaining > 0f) return;
         if (collision == null) return;
 
@@ -262,13 +298,22 @@ public class ListenerAI : EnemyBase, IStunnable
         }
 
         _waitTimer = 0f;
+        _pendingHit = false;
         _postStun = false;
         _postStunTimer = 0f;
+
+        if (_aggression != null)
+        {
+            _aggression.SetInterestBlocked(true);
+            _aggression.SetHearingRadius(0f);
+            _aggression.SetAggressive(false);
+        }
 
         if (_stunPhase != StunPhase.None)
         {
             _stunPhase = StunPhase.Rest;
             _stunRemaining = _listenerSettings.StunRestDuration;
+            _stunSource = sourcePosition;
             _hasPostStunTarget = false;
             _state = ListenerState.Stunned;
             SetVisualGray();
@@ -292,32 +337,20 @@ public class ListenerAI : EnemyBase, IStunnable
         _echoLastPosition = transform.position;
     }
 
-    private void EndStun(float interest, float slowThreshold, float fastThreshold)
+    private void EndStun()
     {
         _stunPhase = StunPhase.None;
         RestoreVisual();
         ClearStuck();
 
-        if (interest >= fastThreshold)
-        {
-            _postStunTarget = _aggression.LastHeardPos;
-            _state = ListenerState.ChasingFast;
-        }
-        else if (interest >= slowThreshold)
-        {
-            _postStunTarget = _aggression.LastHeardPos;
-            _state = ListenerState.ChasingSlow;
-        }
-        else if (_stateBeforeWait == ListenerState.ChasingSlow || _stateBeforeWait == ListenerState.ChasingFast || _stateBeforeWait == ListenerState.Returning)
-        {
-            _postStunTarget = _patrolArea.Center;
-            _state = ListenerState.Returning;
-        }
-        else
-        {
-            _postStunTarget = _patrolArea.GetReachablePoint((Vector2)_stunSource);
-            _state = ListenerState.Patrolling;
-        }
+        _aggression.SetInterestBlocked(false);
+        float hearingMultiplier = _postStunHearingBoostEnabled ? _listenerSettings.PostStunHearingMultiplier : 1f;
+        _aggression.SetHearingRadius(_aggression.BaseHearingRadius * hearingMultiplier);
+
+        _chaseBlocked = true;
+        _blockedSignalVersion = _aggression.GainVersion;
+        _postStunTarget = ComputePostStunTarget((Vector2)_stunSource);
+        _state = ListenerState.Patrolling;
 
         _hasPostStunTarget = true;
         _postStun = true;
@@ -328,6 +361,21 @@ public class ListenerAI : EnemyBase, IStunnable
 
     private void UpdatePatrolling()
     {
+        if (_hasPostStunTarget)
+        {
+            float postStunDist = Vector2.Distance(transform.position, _postStunTarget);
+            if (postStunDist <= _listenerSettings.ArrivalDistance)
+            {
+                _hasPostStunTarget = false;
+            }
+            else
+            {
+                _gizmoTarget = _postStunTarget;
+                MoveTowards(_postStunTarget, _listenerSettings.PatrolSpeed * (_postStun ? _listenerSettings.PostStunSpeedMultiplier : 1f));
+                return;
+            }
+        }
+
         if (_waitTimer > 0f)
         {
             _waitTimer -= Time.deltaTime;
@@ -347,7 +395,7 @@ public class ListenerAI : EnemyBase, IStunnable
         }
 
         float dist = Vector2.Distance(transform.position, _patrolTarget);
-        if (dist < _listenerSettings.ArrivalDistance)
+        if (dist <= _listenerSettings.ArrivalDistance)
         {
             _waitTimer = Random.Range(_listenerSettings.WaitTimeMin, _listenerSettings.WaitTimeMax);
             _gizmoTarget = _patrolTarget;
@@ -368,10 +416,10 @@ public class ListenerAI : EnemyBase, IStunnable
                 _postStunTarget = _aggression.LastHeardPos;
             }
 
-            Vector2 target = _patrolArea.GetReachablePoint(_postStunTarget);
+            Vector2 target = _postStunTarget;
             _gizmoTarget = target;
             float dist = Vector2.Distance(transform.position, target);
-            if (dist < _listenerSettings.ArrivalDistance)
+            if (dist <= _listenerSettings.ArrivalDistance)
             {
                 _hasPostStunTarget = false;
             }
@@ -382,7 +430,7 @@ public class ListenerAI : EnemyBase, IStunnable
             }
         }
 
-        Vector2 normalTarget = _patrolArea.GetReachablePoint(_aggression.LastHeardPos);
+        Vector2 normalTarget = _aggression.LastHeardPos;
         _gizmoTarget = normalTarget;
         MoveTowards(normalTarget, speed);
     }
@@ -392,7 +440,7 @@ public class ListenerAI : EnemyBase, IStunnable
         Vector2 center = _patrolArea.Center;
         _gizmoTarget = center;
         float dist = Vector2.Distance(transform.position, center);
-        if (dist < _listenerSettings.ArrivalDistance)
+        if (dist <= _listenerSettings.ArrivalDistance)
         {
             _state = ListenerState.Patrolling;
             _hasPatrolTarget = false;
@@ -408,6 +456,7 @@ public class ListenerAI : EnemyBase, IStunnable
         if (_mpb == null) _mpb = new MaterialPropertyBlock();
         _SpriteRenderer.GetPropertyBlock(_mpb);
         _mpb.SetColor("_ContourColor", Color.gray);
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
@@ -427,13 +476,17 @@ public class ListenerAI : EnemyBase, IStunnable
         _SpriteRenderer.GetPropertyBlock(_mpb);
         float t = Mathf.PingPong(Time.time * 2f, 1f);
         _mpb.SetColor("_ContourColor", Color.Lerp(Color.gray, Color.white, t));
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
         _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
     private void RestoreVisual()
     {
         if (_SpriteRenderer == null) return;
-        _SpriteRenderer.SetPropertyBlock(null);
+        if (_mpb == null) _mpb = new MaterialPropertyBlock();
+        _SpriteRenderer.GetPropertyBlock(_mpb);
+        _mpb.SetFloat("_SelfId", gameObject.GetInstanceID());
+        _SpriteRenderer.SetPropertyBlock(_mpb);
     }
 
     private void UpdateEchoEmission()
@@ -487,7 +540,7 @@ public class ListenerAI : EnemyBase, IStunnable
     {
         var echo = EchoSystem.Instance;
         if (echo == null) return;
-        echo.TriggerEcho(transform.position, maxRadius, gameObject, power, new Color(1f, 0f, 0f, 1f));
+        echo.TriggerEcho(transform.position, maxRadius, gameObject, power, new Color(1f, 0f, 0f, 1f), _listenerEchoSettings.HighlightDuration);
     }
 
     public void ResetState()
@@ -499,9 +552,16 @@ public class ListenerAI : EnemyBase, IStunnable
         _postStun = false;
         _postStunTimer = 0f;
         _hasPostStunTarget = false;
+        _chaseBlocked = false;
+        _blockedSignalVersion = 0;
+        if (_aggression != null)
+        {
+            _aggression.SetInterestBlocked(false);
+            _aggression.SetHearingRadius(_aggression.BaseHearingRadius);
+        }
         _hasPatrolTarget = false;
         _waitTimer = 0f;
-        _waitTimer = 0f;
+        _pendingHit = false;
         _hitCooldownRemaining = _listenerSettings != null ? _listenerSettings.PostHitWaitDuration : 0f;
         _echoAccumulatedDistance = 0f;
         _echoLastPosition = transform.position;

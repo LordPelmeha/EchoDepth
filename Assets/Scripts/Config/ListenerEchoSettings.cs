@@ -7,6 +7,9 @@ public class ListenerEchoSettings : ScriptableObject
     [SerializeField] private bool _overrideSpeed = false;
     [SerializeField] private float _echoSpeed = 7f;
 
+    [Header("Highlight")]
+    [SerializeField] private float _highlightDuration = 2f;
+
     [Header("Patrolling")]
     [SerializeField] private bool _patrolEmit = true;
     [SerializeField] private float _patrolStepDistance = 2f;
@@ -33,6 +36,7 @@ public class ListenerEchoSettings : ScriptableObject
 
     public bool OverrideSpeed => _overrideSpeed;
     public float EchoSpeed => _echoSpeed;
+    public float HighlightDuration => _highlightDuration;
 
     public bool PatrolEmit => _patrolEmit;
     public float PatrolStepDistance => _patrolStepDistance;

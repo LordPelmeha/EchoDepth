@@ -8,7 +8,7 @@
   <Project Path="FMODUnityHaptics.csproj" />
   <Project Path="SteamAudioUnityEditor.csproj" />
   <Project Path="AnkleBreaker.MCPForUnity.Installer.Editor.csproj" />
+  <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="FMODUnityResonance.csproj" />
   <Project Path="SteamAudioFMODStudio.csproj" />
-  <Project Path="Assembly-CSharp-Editor.csproj" />
 </Solution>

@@ -21,7 +21,7 @@ MonoBehaviour:
   _arrivalDistance: 0.2
   _patrolSpeed: 1.5
   _slowChaseSpeed: 2.5
-  _fastChaseSpeed: 4.5
+  _fastChaseSpeed: 5.5
   _stunRestDuration: 10
   _stunAwakeningDuration: 3
   _stunRecoveryDuration: 5
@@ -30,3 +30,5 @@ MonoBehaviour:
   _postStunTargetUpdateDistance: 0.5
   _damage: 1
   _postHitWaitDuration: 2
+  _hearingRadius: 6
+  _postStunHearingMultiplier: 1.3

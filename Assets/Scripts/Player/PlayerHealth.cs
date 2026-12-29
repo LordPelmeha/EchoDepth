@@ -1,5 +1,7 @@
+using FMODUnity;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 public class PlayerHealth : MonoBehaviour
 {
@@ -12,6 +14,7 @@ public class PlayerHealth : MonoBehaviour
     [SerializeField] private EnemyAggression _aggression;
     [SerializeField] private EchoSystem _echoSystem;
     [SerializeField] private SoundManager _soundManager;
+    [SerializeField] private StudioEventEmitter _deathEmitter;
 
     private int _currentHealth;
     private bool _isDead;
@@ -22,7 +25,7 @@ public class PlayerHealth : MonoBehaviour
     private bool _loggedNullPlayerMovement;
     private bool _loggedNullSoundManager;
     private Coroutine _cleanupCoroutine;
-
+    private bool _loggedNullDeathEmitter;
     private Vector3 _initialPlayerPosition;
     private Vector3 _initialEnemyPosition;
 
@@ -61,6 +64,12 @@ public class PlayerHealth : MonoBehaviour
             _loggedNullSoundManager = true;
         }
 
+        if (_deathEmitter == null && !_loggedNullDeathEmitter)
+        {
+            Debug.LogError("PlayerHealth: _deathEmitter not assigned", this);
+            _loggedNullDeathEmitter = true;
+        }
+
         if (_healthSettings == null)
         {
             if (!_loggedNullHealthSettings)
@@ -71,12 +80,22 @@ public class PlayerHealth : MonoBehaviour
             return;
         }
 
+        _protectedUntil = 0;
         _currentHealth = _healthSettings.MaxHealth;
         _isDead = false;
     }
 
-    public void TakeDamage(int amount)
+    private double _protectedUntil;
+
+    public void TakeDamage(int amount) => TryTakeDamage(amount);
+
+    public static bool CanAcceptHit(bool dead, int amount, double now, double protectedUntil)
+        => !dead && amount > 0 && now >= protectedUntil;
+
+    public bool TryTakeDamage(int amount)
     {
+        double now = Time.timeAsDouble;
+        if (!CanAcceptHit(_isDead, amount, now, _protectedUntil)) return false;
         if (_healthSettings == null)
         {
             if (!_loggedNullHealthSettings)
@@ -84,9 +103,9 @@ public class PlayerHealth : MonoBehaviour
                 Debug.LogError("PlayerHealthSettings not assigned", this);
                 _loggedNullHealthSettings = true;
             }
-            return;
+            return false;
         }
-        if (_isDead) return;
+        _protectedUntil = now + _healthSettings.InvulnerabilityDuration;
 
         _currentHealth -= amount;
         if (_currentHealth < 0) _currentHealth = 0;
@@ -98,9 +117,16 @@ public class PlayerHealth : MonoBehaviour
             if (OnDeath != null) OnDeath();
             if (Died != null) Died();
             if (OnDied != null) OnDied();
-            if (_cleanupCoroutine == null)
-                _cleanupCoroutine = StartCoroutine(DeathCleanupRoutine());
+            PlayDeathSound();
+            SceneManager.LoadScene("MainMenu");
         }
+        return true;
+    }
+
+    private void PlayDeathSound()
+    {
+        if (_deathEmitter == null) return; // лог уже выдан в Awake
+        _deathEmitter.Play();
     }
 
     private IEnumerator DeathCleanupRoutine()
@@ -113,7 +139,8 @@ public class PlayerHealth : MonoBehaviour
 
     private void PerformDeathCleanup()
     {
-        if (_soundManager != null) _soundManager.StopAllVoices();
+        if (_soundManager != null) //_soundManager.StopAllVoices();
+            _soundManager.StopAllSounds();
         if (_echoSystem != null) _echoSystem.ClearAllWaves();
 
         transform.position = _initialPlayerPosition;
@@ -150,6 +177,7 @@ public class PlayerHealth : MonoBehaviour
             }
             return;
         }
+        _protectedUntil = 0;
         _currentHealth = _healthSettings.MaxHealth;
     }
 

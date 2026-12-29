@@ -14,19 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ListenerEchoSettings
   _overrideSpeed: 0
   _echoSpeed: 4
+  _highlightDuration: 2
   _patrolEmit: 1
-  _patrolStepDistance: 0.5
-  _patrolMaxRadius: 10
-  _patrolPower: 10
+  _patrolStepDistance: 1.5
+  _patrolMaxRadius: 5
+  _patrolPower: 1
   _chasingSlowEmit: 1
-  _chasingSlowStepDistance: 0.3
+  _chasingSlowStepDistance: 1.2
   _chasingSlowMaxRadius: 5
   _chasingSlowPower: 0.7
   _chasingFastEmit: 1
-  _chasingFastStepDistance: 1
-  _chasingFastMaxRadius: 6
+  _chasingFastStepDistance: 0.7
+  _chasingFastMaxRadius: 7
   _chasingFastPower: 1
   _returningEmit: 1
-  _returningStepDistance: 2
+  _returningStepDistance: 1.5
   _returningMaxRadius: 4
   _returningPower: 0.5

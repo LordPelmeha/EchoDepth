@@ -626,7 +626,9 @@ MonoBehaviour:
   - Master
   Banks:
   - Clicks
+  - Death
   - Movement
+  - Tazer
   BanksToLoad: []
   LiveUpdatePort: 9264
   EnableMemoryTracking: 0
