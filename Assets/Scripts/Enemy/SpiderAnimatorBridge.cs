@@ -45,6 +45,9 @@ public class SpiderAnimatorBridge : MonoBehaviour
     private float _windowTimer;
     private float _speed;
     private bool _isWalking;
+    [SerializeField] private FMODUnity.StudioEventEmitter _stepEmitter;
+    private static readonly int WalkHash = Animator.StringToHash("Walk");
+    private int _lastWalkCycle = -1;
     private float _attackTimer;
 
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
@@ -95,6 +98,16 @@ public class SpiderAnimatorBridge : MonoBehaviour
         float reportedSpeed = _isWalking ? Mathf.Max(_speed, _walkEnterSpeed + 0.01f) : 0f;
 
         _animator.SetFloat(SpeedHash, reportedSpeed);
+        var state = _animator.GetCurrentAnimatorStateInfo(0);
+        if (!_isWalking || state.shortNameHash != WalkHash ||
+            _enemy.CurrentStunPhase != EcholocatorEnemy.StunPhase.None)
+            _lastWalkCycle = -1;
+        else
+        {
+            int cycle = Mathf.FloorToInt(state.normalizedTime);
+            if (cycle != _lastWalkCycle && _stepEmitter != null) _stepEmitter.Play();
+            _lastWalkCycle = cycle;
+        }
         _animator.SetInteger(StunPhaseHash, (int)_enemy.CurrentStunPhase);
     }
 

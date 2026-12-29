@@ -6,6 +6,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
     public enum StunPhase { None, Rest, Awakening, Recovery }
 
     [Header("References")]
+    [SerializeField] private FMODUnity.StudioEventEmitter _clickEmitter;
     [SerializeField] private EcholocatorSettings _settings;
     [SerializeField] private PatrolArea _patrolArea;
     [SerializeField] private EnemyAggression _aggression;
@@ -434,6 +435,7 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
 
     private void DoClick(float waveRadius)
     {
+        if (_clickEmitter != null) _clickEmitter.Play();
         var echo = EchoSystem.Instance;
         if (echo != null)
         {

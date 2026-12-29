@@ -24,7 +24,6 @@ public class PlayerSoundSystem : MonoBehaviour
     private float _AccumulatedDistance;
     private bool _stepUsable;
     private bool _runUsable;
-    private bool _clickUsable;
     private PlayerHealth _playerHealth;
 
     private void Awake()
@@ -34,7 +33,11 @@ public class PlayerSoundSystem : MonoBehaviour
         _playerHealth = GetComponent<PlayerHealth>();
         ValidateProfile(_StepProfile, ref _stepUsable, ref _loggedNullStepProfile);
         ValidateProfile(_RunProfile, ref _runUsable, ref _loggedNullRunProfile);
-        ValidateProfile(_ClickProfile, ref _clickUsable, ref _loggedNullClickProfile);
+        if (_ClickProfile == null)
+        {
+            _loggedNullClickProfile = true;
+            Debug.LogError("PlayerSoundSystem: не назначен профиль щелчка.", this);
+        }
     }
 
     private void ValidateProfile(SoundProfile profile, ref bool usable, ref bool loggedFlag)
@@ -55,7 +58,7 @@ public class PlayerSoundSystem : MonoBehaviour
         {
             if (!_loggedNullClickProfile)
             {
-                Debug.LogError("PlayerSoundSystem: SoundProfile не назначен или Distance <= 0 (защита от зацикливания while). Назначьте ассет профиля с Distance > 0.", this);
+                Debug.LogError("PlayerSoundSystem: не назначен профиль щелчка.", this);
                 _loggedNullClickProfile = true;
             }
             return;
@@ -101,10 +104,8 @@ public class PlayerSoundSystem : MonoBehaviour
 
     private void PlayFootstep(SoundProfile profile)
     {
-        if (profile == _StepProfile)
-            _StepEmitter.Play();
-        else if (profile == _RunProfile)
-            _SprintStepEmitter.Play();
+        var emitter = profile == _StepProfile ? _StepEmitter : _SprintStepEmitter;
+        if (emitter != null) emitter.Play();
         EmitPlayerSound(profile, SoundType.Step);
     }
 
