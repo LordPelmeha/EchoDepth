@@ -515,8 +515,15 @@ public class EcholocatorEnemy : EnemyBase, IStunnable
         if (_SpriteRenderer == null) return;
         if (_mpb == null) _mpb = new MaterialPropertyBlock();
         _SpriteRenderer.GetPropertyBlock(_mpb);
-        _mpb.SetColor("_ContourColor", Color.red);
-        _SpriteRenderer.SetPropertyBlock(_mpb);
+
+        // сохраняем то, что выставляет EnemyBase (проявление от эха) и шейдер
+        Vector4 reveal = _mpb.GetVector("_EnemyReveal");
+        float selfId = _mpb.GetFloat("_SelfId");
+
+        _mpb.Clear();
+        _mpb.SetVector("_EnemyReveal", reveal);
+        _mpb.SetFloat("_SelfId", selfId);
+        _SpriteRenderer.SetPropertyBlock(_mpb);   // _ContourColor снова берётся из материала
     }
 
     private void OnDrawGizmosSelected()

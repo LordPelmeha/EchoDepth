@@ -1,41 +1,51 @@
 using UnityEngine;
 
 // ============================================================
-// SpiderAnimatorBridge (v2 — Animator находится в дочернем риге паука)
-// Мост между логикой EcholocatorEnemy и Animator паука с костной анимацией.
+// SpiderAnimatorBridge (v4)
+//
+// Что нового относительно v3:
+//  * Скорость считается по ОКНУ времени, а не по одному кадру.
+//    Причина: EnemyBase двигает тело через Rigidbody2D.MovePosition в FixedUpdate,
+//    поэтому между физическими шагами transform.position не меняется — покадровый
+//    расчёт даёт 0/двойную скорость, и Animator дёргает Walk↔Idle.
+//  * Гистерезис: в Walk входим при скорости > _walkEnterSpeed, выходим < _walkExitSpeed.
+//    Это убирает «дребезг» на границе порога.
+//  * Атака — по контакту с игроком (в enemy2 урон идёт через TryTakeDamage,
+//    который может вернуть false из-за i-frames, поэтому кулдаун не годится как сигнал).
+//
+// Параметры Animator: Speed (Float), StunPhase (Int), Attack (Trigger).
 //
 // Куда положить: Assets/Scripts/Enemy/SpiderAnimatorBridge.cs
-// Навесить на: КОРЕНЬ SpiderEnemy (там EcholocatorEnemy + Rigidbody2D).
-// Animator НЕ вешать на корень! Он уже есть внутри рига spider (1) из старого проекта.
-// Скрипт сам найдёт его через GetComponentInChildren.
-//
-// AnimatorController должен иметь параметры:
-//   Speed      (float)  — скорость движения (0 = стоит)
-//   StunPhase  (int)    — 0=None, 1=Rest, 2=Awakening, 3=Recovery
-//   Attack     (Trigger)— удар по игроку
-//
-// Состояния контроллера: Idle, Walk, Attack, Stun, Recovery
-// Переходы:
-//   Idle  -> Walk     : Speed > 0.1
-//   Walk  -> Idle     : Speed < 0.1
-//   Any   -> Stun     : StunPhase == 1
-//   Stun  -> Recovery : StunPhase >= 2
-//   Recovery -> Idle/Walk : StunPhase == 0
-//   Walk/Chasing -> Attack : Trigger Attack; Attack -> Walk (Exit Time)
-//
-// ВАЖНО: все SpriteRenderer паука (head, body, leg_*, mandible_*) должны
-// использовать материал с шейдером Echo Depth/EchoReveal (например Mat_Enemy).
+// Навесить на: SpiderEnemy
 // ============================================================
 
-[RequireComponent(typeof(EcholocatorEnemy))]
+[DefaultExecutionOrder(100)]
 public class SpiderAnimatorBridge : MonoBehaviour
 {
+    [Header("Ссылки")]
     [SerializeField] private EcholocatorEnemy _enemy;
-    [Tooltip("Если пусто — Animator найдётся автоматически в дочернем риге spider (1)")]
+    [Tooltip("Если пусто — найдётся в детях (риг spider)")]
     [SerializeField] private Animator _animator;
+    [Tooltip("Если пусто — найдётся на сцене автоматически")]
+    [SerializeField] private PlayerHealth _playerHealth;
 
-    private Vector3 _lastPosition;
-    private float _lastHitCooldown;
+    [Header("Скорость (Walk/Idle)")]
+    [Tooltip("Входим в Walk, когда скорость выше этого значения")]
+    [SerializeField] private float _walkEnterSpeed = 0.25f;
+    [Tooltip("Выходим в Idle, когда скорость ниже этого значения")]
+    [SerializeField] private float _walkExitSpeed = 0.08f;
+    [Tooltip("Окно усреднения скорости, сек. Больше = стабильнее, но чуть запаздывает")]
+    [SerializeField] private float _sampleWindow = 0.15f;
+
+    [Header("Атака")]
+    [Tooltip("Минимальный интервал между анимациями атаки, сек")]
+    [SerializeField] private float _attackAnimCooldown = 0.8f;
+
+    private Vector3 _windowStartPosition;
+    private float _windowTimer;
+    private float _speed;
+    private bool _isWalking;
+    private float _attackTimer;
 
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
     private static readonly int StunPhaseHash = Animator.StringToHash("StunPhase");
@@ -43,35 +53,68 @@ public class SpiderAnimatorBridge : MonoBehaviour
 
     private void Awake()
     {
-        if (_animator == null) _animator = GetComponentInChildren<Animator>();
         if (_enemy == null) _enemy = GetComponent<EcholocatorEnemy>();
-        _lastPosition = transform.position;
+        if (_animator == null) _animator = GetComponentInChildren<Animator>(true);
+        if (_playerHealth == null) _playerHealth = FindFirstObjectByType<PlayerHealth>();
+
+        _windowStartPosition = transform.position;
+        _windowTimer = 0f;
 
         if (_animator == null)
-        {
-            Debug.LogError("[SpiderAnimatorBridge] Animator не найден в детях! Убедись, что риг spider (1) с Animator лежит внутри SpiderEnemy.", this);
-        }
+            Debug.LogError("[SpiderAnimatorBridge] Animator не найден в детях. Риг SpiderRig должен лежать внутри SpiderEnemy.", this);
+
+        if (_animator != null && _animator.runtimeAnimatorController == null)
+            Debug.LogError("[SpiderAnimatorBridge] У Animator не назначен Controller (SpiderController).", this);
     }
 
     private void Update()
     {
+        if (_attackTimer > 0f) _attackTimer -= Time.deltaTime;
         if (_animator == null || _enemy == null) return;
 
-        float speed = 0f;
-        if (Time.deltaTime > 0f)
+        // --- скорость усредняем по окну ---
+        _windowTimer += Time.deltaTime;
+        if (_windowTimer >= _sampleWindow)
         {
-            speed = Vector3.Distance(transform.position, _lastPosition) / Time.deltaTime;
-        }
-        _lastPosition = transform.position;
+            float distance = Vector3.Distance(transform.position, _windowStartPosition);
+            float instant = distance / _windowTimer;
 
-        _animator.SetFloat(SpeedHash, speed);
+            // сглаживание, чтобы одиночный «прыжок» физики не пробивал порог
+            _speed = Mathf.Lerp(_speed, instant, 0.7f);
+
+            _windowStartPosition = transform.position;
+            _windowTimer = 0f;
+        }
+
+        // --- гистерезис ---
+        if (!_isWalking && _speed > _walkEnterSpeed) _isWalking = true;
+        else if (_isWalking && _speed < _walkExitSpeed) _isWalking = false;
+
+        // В Walk подаём значение гарантированно выше порога аниматора,
+        // в Idle — ноль. Так переход не «дребезжит» даже при равных порогах в контроллере.
+        float reportedSpeed = _isWalking ? Mathf.Max(_speed, _walkEnterSpeed + 0.01f) : 0f;
+
+        _animator.SetFloat(SpeedHash, reportedSpeed);
         _animator.SetInteger(StunPhaseHash, (int)_enemy.CurrentStunPhase);
+    }
 
-        float cooldown = _enemy.HitCooldownRemaining;
-        if (_lastHitCooldown <= 0f && cooldown > 0f)
-        {
-            _animator.SetTrigger(AttackHash);
-        }
-        _lastHitCooldown = cooldown;
+    private void OnCollisionEnter2D(Collision2D collision) => TryAttack(collision);
+    private void OnCollisionStay2D(Collision2D collision) => TryAttack(collision);
+
+    private void TryAttack(Collision2D collision)
+    {
+        if (_animator == null || _attackTimer > 0f) return;
+        if (_enemy != null && !_enemy.IsActive()) return;     // в стане не атакуем
+        if (_playerHealth == null || _playerHealth.IsDead) return;
+
+        PlayerHealth hit = collision.collider != null
+            ? collision.collider.GetComponent<PlayerHealth>()
+            : null;
+        if (hit == null && collision.gameObject != null)
+            hit = collision.gameObject.GetComponent<PlayerHealth>();
+        if (hit != _playerHealth) return;
+
+        _animator.SetTrigger(AttackHash);
+        _attackTimer = _attackAnimCooldown;
     }
 }

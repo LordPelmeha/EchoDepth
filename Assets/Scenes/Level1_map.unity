@@ -3014,7 +3014,7 @@ Transform:
   m_GameObject: {fileID: 349716808}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.78, y: 1.61, z: -10}
+  m_LocalPosition: {x: -1.15, y: 3.39, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4152,6 +4152,269 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5059250698034048943, guid: 73d73ebef0e81664d82b71d78765f2dc, type: 3}
   m_PrefabInstance: {fileID: 85540406}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &509823131
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 509823141}
+  - component: {fileID: 509823140}
+  - component: {fileID: 509823139}
+  - component: {fileID: 509823138}
+  - component: {fileID: 509823137}
+  - component: {fileID: 509823136}
+  - component: {fileID: 509823135}
+  - component: {fileID: 509823134}
+  - component: {fileID: 509823133}
+  - component: {fileID: 509823132}
+  - component: {fileID: 509823142}
+  - component: {fileID: 509823143}
+  m_Layer: 0
+  m_Name: SpiderEnemy
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &509823132
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 595a03f07c5157243ad9f215095309d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpiderStateLogger
+  _enemy: {fileID: 0}
+  _animator: {fileID: 1679567696}
+  _interval: 0.4
+  _onlyOnChange: 1
+--- !u!114 &509823133
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6957ab299cf650c4cb1032e59c513bf2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpiderRevealSync
+  _master: {fileID: 998965572}
+  _syncEnabled: 0
+  _syncFlip: 0
+--- !u!114 &509823134
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b233b9ff50897534db4de4209aeb2b48, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpiderAnimatorBridge
+  _enemy: {fileID: 0}
+  _animator: {fileID: 0}
+  _playerHealth: {fileID: 0}
+  _walkEnterSpeed: 0.25
+  _walkExitSpeed: 0.08
+  _sampleWindow: 0.15
+  _attackAnimCooldown: 0.8
+--- !u!114 &509823135
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01179074db1ace548ab3fe191fd89093, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RigRootLock
+  _rigRoot: {fileID: 1679567695}
+  _lockPosition: 1
+  _lockRotation: 0
+  _lockScale: 1
+  _logWhenOverridden: 1
+--- !u!58 &509823136
+CircleCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_Enabled: 0
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_Radius: 0.2568519
+--- !u!114 &509823137
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a02af7a067cecd4b8387670e73fcd6e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EcholocatorEnemy
+  _Rigidbody: {fileID: 509823140}
+  _SpriteRenderer: {fileID: 998965572}
+  _Collider: {fileID: 2048536354}
+  _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
+  _DebugColor: {r: 1, g: 0, b: 0, a: 1}
+  _settings: {fileID: 11400000, guid: 4e6703851c05ca04ca82df8889c98d87, type: 2}
+  _patrolArea: {fileID: 509823139}
+  _aggression: {fileID: 509823138}
+  _playerHealth: {fileID: 584671274}
+--- !u!114 &509823138
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68ffcaf1d62f66346a50848b1da47c3d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnemyAggression
+  _aggressionSettings: {fileID: 11400000, guid: bffdf65340f4aa64b95d26e689d3dc88, type: 2}
+  _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
+--- !u!114 &509823139
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4857e7cbe0b977243ad15426ec416927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PatrolArea
+  _patrolRadius: 4
+  _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
+  _centerOverride: {fileID: 0}
+--- !u!50 &509823140
+Rigidbody2D:
+  serializedVersion: 5
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_BodyType: 1
+  m_Simulated: 1
+  m_UseFullKinematicContacts: 0
+  m_UseAutoMass: 0
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_GravityScale: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_Interpolate: 0
+  m_SleepingMode: 1
+  m_CollisionDetection: 0
+  m_Constraints: 0
+--- !u!4 &509823141
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -2.97, y: 0.88, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1264624956}
+  - {fileID: 2048536353}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &509823142
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3dca5296501fd2c4faca008c357389fd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpiderVisualAligner
+  _bodyRenderer: {fileID: 1804169405}
+  _mode: 1
+  _rigRoot: {fileID: 1264624956}
+  _fitRadius: 1
+  _radiusPadding: 1
+--- !u!114 &509823143
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 509823131}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 885b806cd248eaf4db3247478bc9153a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SpiderFacing
+  _visualRoot: {fileID: 1264624956}
+  _pivotRenderer: {fileID: 998965572}
+  _artForwardDegrees: -90
+  _turnSpeedDeg: 720
+  _minMoveSpeed: 0.05
+  _colliderRoot: {fileID: 2048536353}
+  _fitCapsuleOnStart: 1
+  _capsulePadding: {x: 1.1, y: 1.1}
+  _capsuleDirection: 0
+  _alignRootColliderOnStart: 0
 --- !u!4 &511560983 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 5747414579618256970, guid: 25436ce9cc83def40b2ec66295bd5cb4, type: 3}
@@ -4290,7 +4553,7 @@ Transform:
   m_GameObject: {fileID: 519420028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.78, y: 1.61, z: -10}
+  m_LocalPosition: {x: -1.15, y: 3.39, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4556,7 +4819,7 @@ Transform:
   m_GameObject: {fileID: 584671264}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.78, y: 1.61, z: 0}
+  m_LocalPosition: {x: -1.15, y: 3.39, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -4871,6 +5134,7 @@ MonoBehaviour:
   _taserSettings: {fileID: 11400000, guid: 3b8d98f088a967b45a85efceff96ad40, type: 2}
   _physicsLayers: {fileID: 11400000, guid: 80c8541ac7f54404b951997a6c45784f, type: 2}
   _beamColor: {r: 0, g: 1, b: 1, a: 1}
+  TazerEmitter: {fileID: 584671276}
 --- !u!114 &584671274
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4891,6 +5155,7 @@ MonoBehaviour:
   _aggression: {fileID: 2058096900}
   _echoSystem: {fileID: 1154830088}
   _soundManager: {fileID: 382551318}
+  _deathEmitter: {fileID: 0}
 --- !u!114 &584671275
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6336,223 +6601,6 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
---- !u!1 &827128054
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 827128061}
-  - component: {fileID: 827128060}
-  - component: {fileID: 827128059}
-  - component: {fileID: 827128058}
-  - component: {fileID: 827128057}
-  - component: {fileID: 827128056}
-  - component: {fileID: 827128055}
-  - component: {fileID: 827128062}
-  - component: {fileID: 827128063}
-  - component: {fileID: 827128064}
-  m_Layer: 0
-  m_Name: SpiderEnemy
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &827128055
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827128054}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: b233b9ff50897534db4de4209aeb2b48, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpiderAnimatorBridge
-  _enemy: {fileID: 0}
-  _animator: {fileID: 0}
---- !u!114 &827128056
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827128054}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 68ffcaf1d62f66346a50848b1da47c3d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EnemyAggression
-  _aggressionSettings: {fileID: 0}
-  _physicsLayers: {fileID: 0}
---- !u!114 &827128057
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827128054}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4857e7cbe0b977243ad15426ec416927, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PatrolArea
-  _patrolRadius: 4
-  _physicsLayers: {fileID: 0}
-  _centerOverride: {fileID: 0}
---- !u!114 &827128058
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827128054}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7a02af7a067cecd4b8387670e73fcd6e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::EcholocatorEnemy
-  _Rigidbody: {fileID: 0}
-  _SpriteRenderer: {fileID: 0}
-  _Collider: {fileID: 0}
-  _physicsLayers: {fileID: 0}
-  _DebugColor: {r: 1, g: 0, b: 0, a: 1}
-  _settings: {fileID: 0}
-  _patrolArea: {fileID: 0}
-  _aggression: {fileID: 0}
-  _playerHealth: {fileID: 0}
---- !u!58 &827128059
-CircleCollider2D:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827128054}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Density: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ForceSendLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ForceReceiveLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_ContactCaptureLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_CallbackLayers:
-    serializedVersion: 2
-    m_Bits: 4294967295
-  m_IsTrigger: 0
-  m_UsedByEffector: 0
-  m_CompositeOperation: 0
-  m_CompositeOrder: 0
-  m_Offset: {x: 0.099888995, y: -3.6371481}
-  m_Radius: 0.2568519
---- !u!50 &827128060
-Rigidbody2D:
-  serializedVersion: 5
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827128054}
-  m_BodyType: 1
-  m_Simulated: 1
-  m_UseFullKinematicContacts: 0
-  m_UseAutoMass: 0
-  m_Mass: 1
-  m_LinearDamping: 0
-  m_AngularDamping: 0.05
-  m_GravityScale: 1
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_Interpolate: 0
-  m_SleepingMode: 1
-  m_CollisionDetection: 0
-  m_Constraints: 0
---- !u!4 &827128061
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827128054}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.67, y: 3.02, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1264624956}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &827128062
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827128054}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3dca5296501fd2c4faca008c357389fd, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpiderVisualAligner
-  _bodyRenderer: {fileID: 1804169405}
-  _mode: 0
-  _rigRoot: {fileID: 0}
-  _fitRadius: 1
-  _radiusPadding: 1
---- !u!114 &827128063
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827128054}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 57a817368a24dc6419c25c65d721572b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SpiderPlacementDiagnostics
-  _rigRoot: {fileID: 0}
-  _moveThreshold: 0.01
-  _framesToWatch: 180
---- !u!114 &827128064
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 827128054}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 01179074db1ace548ab3fe191fd89093, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::RigRootLock
-  _rigRoot: {fileID: 1679567695}
-  _lockPosition: 1
-  _lockRotation: 0
-  _lockScale: 1
-  _logWhenOverridden: 1
 --- !u!1001 &846327197
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -7381,6 +7429,11 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+--- !u!212 &998965572 stripped
+SpriteRenderer:
+  m_CorrespondingSourceObject: {fileID: 9119322040077509693, guid: 8c4bc9a614d3eb146be6e2b56be19c9f, type: 3}
+  m_PrefabInstance: {fileID: 808224454}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1013377186
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -9309,13 +9362,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1264624955}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.1, y: -4.78, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.00011086464, y: -1.1428523, z: 0}
   m_LocalScale: {x: 0.2, y: 0.2, z: 0.2}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1679567695}
-  m_Father: {fileID: 827128061}
+  m_Father: {fileID: 509823141}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &1267602537
 PrefabInstance:
@@ -11529,6 +11582,11 @@ Transform:
 --- !u!4 &1679567695 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 7214770847074056771, guid: 8c4bc9a614d3eb146be6e2b56be19c9f, type: 3}
+  m_PrefabInstance: {fileID: 808224454}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &1679567696 stripped
+Animator:
+  m_CorrespondingSourceObject: {fileID: 3608356850458876672, guid: 8c4bc9a614d3eb146be6e2b56be19c9f, type: 3}
   m_PrefabInstance: {fileID: 808224454}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &1686022481 stripped
@@ -14585,6 +14643,75 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: cb774927b505ff24b82a5eb5aeafc770, type: 3}
+--- !u!1 &2048536352
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2048536353}
+  - component: {fileID: 2048536354}
+  m_Layer: 0
+  m_Name: Hitbox
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2048536353
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2048536352}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 509823141}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!70 &2048536354
+CapsuleCollider2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2048536352}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Density: 1
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_ForceSendLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ForceReceiveLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_ContactCaptureLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_CallbackLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_IsTrigger: 0
+  m_UsedByEffector: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
+  m_Offset: {x: 0, y: 0}
+  m_Size: {x: 0.5, y: 1}
+  m_Direction: 0
 --- !u!1 &2058096891
 GameObject:
   m_ObjectHideFlags: 0
@@ -15349,6 +15476,6 @@ SceneRoots:
   - {fileID: 1075680525}
   - {fileID: 705697313}
   - {fileID: 2135508105}
+  - {fileID: 509823141}
   - {fileID: 1740856137}
   - {fileID: 2075341079}
-  - {fileID: 827128061}
