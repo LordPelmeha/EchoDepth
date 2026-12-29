@@ -11,6 +11,7 @@ public class PlayerSoundSystem : MonoBehaviour
 
     [Header("FMOD")]
     [SerializeField] private StudioEventEmitter _StepEmitter;
+    [SerializeField] private StudioEventEmitter _SprintStepEmitter;
     [SerializeField] private StudioEventEmitter _ClickEmitter;
 
     [Header("Debug")]
@@ -100,7 +101,10 @@ public class PlayerSoundSystem : MonoBehaviour
 
     private void PlayFootstep(SoundProfile profile)
     {
-        if (_StepEmitter != null) _StepEmitter.Play();
+        if (profile == _StepProfile)
+            _StepEmitter.Play();
+        else if (profile == _RunProfile)
+            _SprintStepEmitter.Play();
         EmitPlayerSound(profile, SoundType.Step);
     }
 

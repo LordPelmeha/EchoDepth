@@ -1,0 +1,561 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="Event" id="{08d32c21-9351-4244-a80b-1f6da77758a9}">
+		<property name="name">
+			<value>SP_stun</value>
+		</property>
+		<property name="outputFormat">
+			<value>5</value>
+		</property>
+		<relationship name="folder">
+			<destination>{cda67d64-df23-4f11-ac6f-dd8ebc420fd0}</destination>
+		</relationship>
+		<relationship name="mixer">
+			<destination>{fca9a50a-c977-42a5-bd82-6092644c13f4}</destination>
+		</relationship>
+		<relationship name="masterTrack">
+			<destination>{8e1c1095-cefb-48d7-8110-214bc1357ab7}</destination>
+		</relationship>
+		<relationship name="mixerInput">
+			<destination>{42539208-ac38-4ee6-bf0e-bdb3e76c38bb}</destination>
+		</relationship>
+		<relationship name="automatableProperties">
+			<destination>{0ced655f-d9b4-4e8a-bc19-f166f93d18a2}</destination>
+		</relationship>
+		<relationship name="markerTracks">
+			<destination>{69d00fce-5c90-4e58-9157-8e6b68ad4367}</destination>
+		</relationship>
+		<relationship name="timeline">
+			<destination>{de30d1f0-1058-453e-b772-fde071ef4324}</destination>
+		</relationship>
+		<relationship name="parameters">
+			<destination>{160f663d-8344-4970-b251-53394be75c3a}</destination>
+		</relationship>
+		<relationship name="banks">
+			<destination>{e2f5496c-2b66-4639-8d52-0bf4de6b0e13}</destination>
+		</relationship>
+	</object>
+	<object class="EventMixer" id="{fca9a50a-c977-42a5-bd82-6092644c13f4}">
+		<relationship name="masterBus">
+			<destination>{e31caa39-767c-40a9-ad3c-9a01852c3cbb}</destination>
+		</relationship>
+	</object>
+	<object class="MasterTrack" id="{8e1c1095-cefb-48d7-8110-214bc1357ab7}">
+		<relationship name="modules">
+			<destination>{ef2f9975-e013-4792-b89b-da9804be2335}</destination>
+		</relationship>
+		<relationship name="mixerGroup">
+			<destination>{e31caa39-767c-40a9-ad3c-9a01852c3cbb}</destination>
+		</relationship>
+	</object>
+	<object class="MixerInput" id="{42539208-ac38-4ee6-bf0e-bdb3e76c38bb}">
+		<relationship name="effectChain">
+			<destination>{8261335e-6aee-453c-a438-32ea41052d30}</destination>
+		</relationship>
+		<relationship name="panner">
+			<destination>{94e3ffd1-afbd-472e-8ed0-ae5bd79c43bd}</destination>
+		</relationship>
+		<relationship name="output">
+			<destination>{3bfd6398-be8b-4957-8743-d598bbe28eb0}</destination>
+		</relationship>
+	</object>
+	<object class="EventAutomatableProperties" id="{0ced655f-d9b4-4e8a-bc19-f166f93d18a2}" />
+	<object class="MarkerTrack" id="{69d00fce-5c90-4e58-9157-8e6b68ad4367}" />
+	<object class="Timeline" id="{de30d1f0-1058-453e-b772-fde071ef4324}">
+		<property name="isProxyEnabled">
+			<value>false</value>
+		</property>
+	</object>
+	<object class="ActionSheet" id="{160f663d-8344-4970-b251-53394be75c3a}">
+		<relationship name="modules">
+			<destination>{ef2f9975-e013-4792-b89b-da9804be2335}</destination>
+		</relationship>
+	</object>
+	<object class="EventMixerMaster" id="{e31caa39-767c-40a9-ad3c-9a01852c3cbb}">
+		<property name="volume">
+			<value>-15</value>
+		</property>
+		<relationship name="effectChain">
+			<destination>{2be5e8c2-a56e-411f-8b9b-687483c94f1e}</destination>
+		</relationship>
+		<relationship name="panner">
+			<destination>{bc3ba98b-c1ea-4c31-91d7-ba313708a208}</destination>
+		</relationship>
+		<relationship name="mixer">
+			<destination>{fca9a50a-c977-42a5-bd82-6092644c13f4}</destination>
+		</relationship>
+	</object>
+	<object class="MultiSound" id="{ef2f9975-e013-4792-b89b-da9804be2335}">
+		<relationship name="sounds">
+			<destination>{0ac91142-8369-488b-ae04-6bd7ae974fb4}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusEffectChain" id="{8261335e-6aee-453c-a438-32ea41052d30}">
+		<relationship name="effects">
+			<destination>{a24ea5c1-1fae-46f9-a184-822368a9c2cb}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusPanner" id="{94e3ffd1-afbd-472e-8ed0-ae5bd79c43bd}" />
+	<object class="MixerBusEffectChain" id="{2be5e8c2-a56e-411f-8b9b-687483c94f1e}">
+		<relationship name="effects">
+			<destination>{42aae259-4f80-411f-bae6-b11fd25f9d8c}</destination>
+			<destination>{8659c340-648a-4729-80a7-137522abc85e}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusPanner" id="{bc3ba98b-c1ea-4c31-91d7-ba313708a208}" />
+	<object class="SingleSound" id="{0ac91142-8369-488b-ae04-6bd7ae974fb4}">
+		<relationship name="audioFile">
+			<destination>{f4c78994-ff1d-4aef-bab3-70dcfe97d516}</destination>
+		</relationship>
+	</object>
+	<object class="MixerBusFader" id="{a24ea5c1-1fae-46f9-a184-822368a9c2cb}" />
+	<object class="MixerBusFader" id="{42aae259-4f80-411f-bae6-b11fd25f9d8c}" />
+	<object class="PluginEffect" id="{8659c340-648a-4729-80a7-137522abc85e}">
+		<relationship name="plugin">
+			<destination>{53ed75f5-273d-48f7-8d2c-4070c0d2d698}</destination>
+		</relationship>
+	</object>
+	<object class="Plugin" id="{53ed75f5-273d-48f7-8d2c-4070c0d2d698}">
+		<property name="identifier">
+			<value>Steam Audio Spatializer</value>
+		</property>
+		<relationship name="pluginParameters">
+			<destination>{6bdfb405-758b-463a-8580-3f038f73a711}</destination>
+			<destination>{61eb59b3-8d9b-428e-b6b4-ca1e81656c00}</destination>
+			<destination>{f69fcdb9-3149-419f-b781-a0d3ce8bae3d}</destination>
+			<destination>{5d89e707-4a24-4913-936b-afb1310ff23c}</destination>
+			<destination>{d85aa1e9-ece0-4eea-b6a6-d57f9a8f51ec}</destination>
+			<destination>{f6f0467b-7bf6-48be-bc13-cc00aebba6de}</destination>
+			<destination>{0c9f9e8f-26df-4e4d-bceb-486d55d20bb9}</destination>
+			<destination>{4bbb089e-799c-4863-9fb8-126f6a84b216}</destination>
+			<destination>{480ba8cd-7abf-4837-81e4-b7ebcaa2f306}</destination>
+			<destination>{1268fff8-9dc7-401d-8440-49ae96319b7e}</destination>
+			<destination>{66861ca9-3553-477c-9b34-82f93a7f5f70}</destination>
+			<destination>{6c9b817e-6691-420d-9fcd-0241e5b2c8f6}</destination>
+			<destination>{937a60a2-16b4-4174-99b3-8c1632a43e26}</destination>
+			<destination>{fdf38cd4-c41d-4b3f-a444-5b2933c1d164}</destination>
+			<destination>{9379696b-14e1-44b5-ad90-e5ec31065143}</destination>
+			<destination>{de7a491e-94cc-4c95-96b2-9cb812a476d5}</destination>
+			<destination>{8a4f19e1-2551-4987-9214-67237adf97e1}</destination>
+			<destination>{474eb581-37bd-4cde-8815-e95751f4633a}</destination>
+			<destination>{9b4bb2ba-60da-480d-b6f5-273782e0ec05}</destination>
+			<destination>{2564993b-8f68-49ff-a751-223f0a84365f}</destination>
+			<destination>{6518c55d-0fb9-4ca0-94f7-aaa3f6704a4f}</destination>
+			<destination>{f39d24af-c264-4385-a0af-616d33850eb3}</destination>
+			<destination>{7a60c925-5767-499e-bc88-8d1ef68b2621}</destination>
+			<destination>{81b84e75-de91-4eec-8e89-a1932528961a}</destination>
+			<destination>{f0396e71-bfa6-4279-beda-76c01be2a76d}</destination>
+			<destination>{f4e8f47c-5a90-410b-b677-1c167df7565f}</destination>
+			<destination>{68dc3846-634d-466a-92ab-9fa109a8c0cc}</destination>
+			<destination>{13542435-58e5-45e4-ae98-e05e3a0c0893}</destination>
+			<destination>{fa4b5221-1cd7-47e9-a427-7c84d116691c}</destination>
+			<destination>{11450e42-01bf-4a58-9139-54cf9ce7d34e}</destination>
+			<destination>{9b199e95-98f1-447a-ae53-047b4b338157}</destination>
+			<destination>{5da42eab-f601-4b84-946d-e8870cf96b63}</destination>
+			<destination>{d66e0406-12df-4491-b3d9-489a1bea1404}</destination>
+			<destination>{26af353a-48c6-4422-b8d7-b388f7ff2d52}</destination>
+			<destination>{3f3bf4ec-3378-47de-8fe2-bdbf800f0bfc}</destination>
+			<destination>{eda877b7-531b-4108-9606-8271bcfcbeb2}</destination>
+		</relationship>
+	</object>
+	<object class="DataPluginParameter" id="{6bdfb405-758b-463a-8580-3f038f73a711}">
+		<property name="name">
+			<value>SourcePos</value>
+		</property>
+		<property name="value" />
+		<property name="dataType">
+			<value>-2</value>
+		</property>
+	</object>
+	<object class="DataPluginParameter" id="{61eb59b3-8d9b-428e-b6b4-ca1e81656c00}">
+		<property name="name">
+			<value>OverallGain</value>
+		</property>
+		<property name="value" />
+		<property name="dataType">
+			<value>-1</value>
+		</property>
+	</object>
+	<object class="IntPluginParameter" id="{f69fcdb9-3149-419f-b781-a0d3ce8bae3d}">
+		<property name="name">
+			<value>ApplyDA</value>
+		</property>
+		<property name="value">
+			<value>0</value>
+		</property>
+		<property name="minimumValue">
+			<value>0</value>
+		</property>
+		<property name="maximumValue">
+			<value>2</value>
+		</property>
+	</object>
+	<object class="IntPluginParameter" id="{5d89e707-4a24-4913-936b-afb1310ff23c}">
+		<property name="name">
+			<value>ApplyAA</value>
+		</property>
+		<property name="value">
+			<value>0</value>
+		</property>
+		<property name="minimumValue">
+			<value>0</value>
+		</property>
+		<property name="maximumValue">
+			<value>2</value>
+		</property>
+	</object>
+	<object class="IntPluginParameter" id="{d85aa1e9-ece0-4eea-b6a6-d57f9a8f51ec}">
+		<property name="name">
+			<value>ApplyDir</value>
+		</property>
+		<property name="value">
+			<value>0</value>
+		</property>
+		<property name="minimumValue">
+			<value>0</value>
+		</property>
+		<property name="maximumValue">
+			<value>2</value>
+		</property>
+	</object>
+	<object class="IntPluginParameter" id="{f6f0467b-7bf6-48be-bc13-cc00aebba6de}">
+		<property name="name">
+			<value>ApplyOccl</value>
+		</property>
+		<property name="value">
+			<value>0</value>
+		</property>
+		<property name="minimumValue">
+			<value>0</value>
+		</property>
+		<property name="maximumValue">
+			<value>2</value>
+		</property>
+	</object>
+	<object class="IntPluginParameter" id="{0c9f9e8f-26df-4e4d-bceb-486d55d20bb9}">
+		<property name="name">
+			<value>ApplyTrans</value>
+		</property>
+		<property name="value">
+			<value>0</value>
+		</property>
+		<property name="minimumValue">
+			<value>0</value>
+		</property>
+		<property name="maximumValue">
+			<value>2</value>
+		</property>
+	</object>
+	<object class="BoolPluginParameter" id="{4bbb089e-799c-4863-9fb8-126f6a84b216}">
+		<property name="name">
+			<value>ApplyRefl</value>
+		</property>
+		<property name="value">
+			<value>true</value>
+		</property>
+	</object>
+	<object class="BoolPluginParameter" id="{480ba8cd-7abf-4837-81e4-b7ebcaa2f306}">
+		<property name="name">
+			<value>ApplyPath</value>
+		</property>
+		<property name="value">
+			<value>false</value>
+		</property>
+	</object>
+	<object class="IntPluginParameter" id="{1268fff8-9dc7-401d-8440-49ae96319b7e}">
+		<property name="name">
+			<value>Interpolation</value>
+		</property>
+		<property name="value">
+			<value>0</value>
+		</property>
+		<property name="minimumValue">
+			<value>0</value>
+		</property>
+		<property name="maximumValue">
+			<value>1</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{66861ca9-3553-477c-9b34-82f93a7f5f70}">
+		<property name="name">
+			<value>DistAtt</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="IntPluginParameter" id="{6c9b817e-6691-420d-9fcd-0241e5b2c8f6}">
+		<property name="name">
+			<value>DAType</value>
+		</property>
+		<property name="value">
+			<value>2</value>
+		</property>
+		<property name="minimumValue">
+			<value>0</value>
+		</property>
+		<property name="maximumValue">
+			<value>4</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{937a60a2-16b4-4174-99b3-8c1632a43e26}">
+		<property name="name">
+			<value>DAMinDist</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,10000.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{fdf38cd4-c41d-4b3f-a444-5b2933c1d164}">
+		<property name="name">
+			<value>DAMaxDist</value>
+		</property>
+		<property name="value">
+			<value>20</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,10000.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{9379696b-14e1-44b5-ad90-e5ec31065143}">
+		<property name="name">
+			<value>AirAbsLow</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{de7a491e-94cc-4c95-96b2-9cb812a476d5}">
+		<property name="name">
+			<value>AirAbsMid</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{8a4f19e1-2551-4987-9214-67237adf97e1}">
+		<property name="name">
+			<value>AirAbsHigh</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{474eb581-37bd-4cde-8815-e95751f4633a}">
+		<property name="name">
+			<value>Directivity</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{9b4bb2ba-60da-480d-b6f5-273782e0ec05}">
+		<property name="name">
+			<value>DipoleWeight</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{2564993b-8f68-49ff-a751-223f0a84365f}">
+		<property name="name">
+			<value>DipolePower</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,1.000000)(1.000000,4.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{6518c55d-0fb9-4ca0-94f7-aaa3f6704a4f}">
+		<property name="name">
+			<value>Occlusion</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="IntPluginParameter" id="{f39d24af-c264-4385-a0af-616d33850eb3}">
+		<property name="name">
+			<value>TransType</value>
+		</property>
+		<property name="value">
+			<value>0</value>
+		</property>
+		<property name="minimumValue">
+			<value>0</value>
+		</property>
+		<property name="maximumValue">
+			<value>1</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{7a60c925-5767-499e-bc88-8d1ef68b2621}">
+		<property name="name">
+			<value>TransLow</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{81b84e75-de91-4eec-8e89-a1932528961a}">
+		<property name="name">
+			<value>TransMid</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{f0396e71-bfa6-4279-beda-76c01be2a76d}">
+		<property name="name">
+			<value>TransHigh</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{f4e8f47c-5a90-410b-b677-1c167df7565f}">
+		<property name="name">
+			<value>DirMixLevel</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,1.000000)}</value>
+		</property>
+	</object>
+	<object class="BoolPluginParameter" id="{68dc3846-634d-466a-92ab-9fa109a8c0cc}">
+		<property name="name">
+			<value>ReflBinaural</value>
+		</property>
+		<property name="value">
+			<value>true</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{13542435-58e5-45e4-ae98-e05e3a0c0893}">
+		<property name="name">
+			<value>ReflMixLevel</value>
+		</property>
+		<property name="value">
+			<value>10</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,10.000000)}</value>
+		</property>
+	</object>
+	<object class="BoolPluginParameter" id="{fa4b5221-1cd7-47e9-a427-7c84d116691c}">
+		<property name="name">
+			<value>PathBinaural</value>
+		</property>
+		<property name="value">
+			<value>false</value>
+		</property>
+	</object>
+	<object class="FloatPluginParameter" id="{11450e42-01bf-4a58-9139-54cf9ce7d34e}">
+		<property name="name">
+			<value>PathMixLevel</value>
+		</property>
+		<property name="value">
+			<value>1</value>
+		</property>
+		<property name="curve">
+			<value>{(0.000000,0.000000)(1.000000,10.000000)}</value>
+		</property>
+	</object>
+	<object class="DataPluginParameter" id="{9b199e95-98f1-447a-ae53-047b4b338157}">
+		<property name="name">
+			<value>SimOutputs</value>
+		</property>
+		<property name="value" />
+		<property name="dataType">
+			<value>0</value>
+		</property>
+	</object>
+	<object class="BoolPluginParameter" id="{5da42eab-f601-4b84-946d-e8870cf96b63}">
+		<property name="name">
+			<value>DirectBinaural</value>
+		</property>
+		<property name="value">
+			<value>true</value>
+		</property>
+	</object>
+	<object class="DataPluginParameter" id="{d66e0406-12df-4491-b3d9-489a1bea1404}">
+		<property name="name">
+			<value>DistRange</value>
+		</property>
+		<property name="value" />
+		<property name="dataType">
+			<value>-6</value>
+		</property>
+	</object>
+	<object class="IntPluginParameter" id="{26af353a-48c6-4422-b8d7-b388f7ff2d52}">
+		<property name="name">
+			<value>SimOutHandle</value>
+		</property>
+		<property name="value">
+			<value>-1</value>
+		</property>
+		<property name="minimumValue">
+			<value>-1</value>
+		</property>
+		<property name="maximumValue">
+			<value>10000</value>
+		</property>
+	</object>
+	<object class="IntPluginParameter" id="{3f3bf4ec-3378-47de-8fe2-bdbf800f0bfc}">
+		<property name="name">
+			<value>OutputFormat</value>
+		</property>
+		<property name="value">
+			<value>0</value>
+		</property>
+		<property name="minimumValue">
+			<value>0</value>
+		</property>
+		<property name="maximumValue">
+			<value>2</value>
+		</property>
+	</object>
+	<object class="BoolPluginParameter" id="{eda877b7-531b-4108-9606-8271bcfcbeb2}">
+		<property name="name">
+			<value>PathNormEQ</value>
+		</property>
+		<property name="value">
+			<value>false</value>
+		</property>
+	</object>
+</objects>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="AudioFile" id="{e6b4dee2-7b33-46c7-aaac-f5c7807d33bc}">
+		<property name="assetPath">
+			<value>mandibles_1.wav</value>
+		</property>
+		<property name="frequencyInKHz">
+			<value>44.0999985</value>
+		</property>
+		<property name="channelCount">
+			<value>2</value>
+		</property>
+		<property name="length">
+			<value>2.8750113378684805</value>
+		</property>
+		<relationship name="masterAssetFolder">
+			<destination>{41206d70-af38-4cc2-837c-f311ecf15f31}</destination>
+		</relationship>
+	</object>
+</objects>

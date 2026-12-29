@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="Bank" id="{c400808a-ae80-47c5-8de0-abd87b7ff1bd}">
+		<property name="name">
+			<value>Sonar</value>
+		</property>
+		<relationship name="folder">
+			<destination>{5de86ecf-b7a3-487c-b996-da71c9d79844}</destination>
+		</relationship>
+	</object>
+</objects>
