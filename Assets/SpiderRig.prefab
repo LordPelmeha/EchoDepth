@@ -10,15 +10,15 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8653719598885068355, guid: ecc4a5a34ceff9948bb8a3c3564b6353, type: 3}
       propertyPath: m_Name
-      value: spider (1)
+      value: SpiderRig
       objectReference: {fileID: 0}
     - target: {fileID: -7552582706839291426, guid: ecc4a5a34ceff9948bb8a3c3564b6353, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -4
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -7552582706839291426, guid: ecc4a5a34ceff9948bb8a3c3564b6353, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 10.93
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: -7552582706839291426, guid: ecc4a5a34ceff9948bb8a3c3564b6353, type: 3}
       propertyPath: m_LocalPosition.z
@@ -115,7 +115,7 @@ Animator:
   m_GameObject: {fileID: 8424011728806355488}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 15b35fbc854f25c46b3592281814c0f4, type: 2}
+  m_Controller: {fileID: 9100000, guid: 02bfd5d7bc9faba478b90f17629bcaf4, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
   m_ApplyRootMotion: 0
