@@ -627,7 +627,12 @@ MonoBehaviour:
   Banks:
   - Clicks
   - Death
+  - EL_Clicks
+  - EL_Movement
   - Movement
+  - Rocks
+  - Sonar
+  - SP_Movement
   - Tazer
   BanksToLoad: []
   LiveUpdatePort: 9264
